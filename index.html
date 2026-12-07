@@ -317,7 +317,6 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
           <div class="field"><label for="c_phone">Phone</label><input class="inp" id="c_phone" data-k="customer.phone" type="tel" autocomplete="off"></div>
           <div class="field"><label for="c_email">Email</label><input class="inp" id="c_email" data-k="customer.email" type="email" autocomplete="off"></div>
           <div class="field" style="grid-column: 1 / -1"><label for="c_site">Jobsite location</label><input class="inp" id="c_site" data-k="customer.site" autocomplete="off" placeholder="Street address, city"></div>
-          <div class="field"><label for="c_fax">Fax <span style="font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted)">(optional)</span></label><input class="inp" id="c_fax" data-k="customer.fax" type="tel" autocomplete="off"></div>
         </div>
         <div class="grid-3">
           <div class="field"><label for="q_date">Quote date</label><input class="inp" id="q_date" data-k="quoteDate" type="date"></div>
@@ -378,6 +377,15 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 
         <h3 class="subhead">Other add-ons</h3>
         <div class="lines" id="linesCO"></div>
+
+        <h3 class="subhead">Echo Barrier</h3>
+        <div class="lines" id="linesEcho"></div>
+
+        <h3 class="subhead">Jersey Barrier</h3>
+        <div class="lines" id="linesJersey"></div>
+
+        <h3 class="subhead">Mini Jersey Barrier</h3>
+        <div class="lines" id="linesMini"></div>
       </div>
     </section>
 
@@ -499,7 +507,8 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     setup: 2.00, dropoff: 1.17, minB: 500, weekend: 375, holiday: 775, mobilization: 250,
     roll6: 375, lf6: 4.00, roll8: 425, lf8: 5.00, rollLen: 150,
     sandbag: 12, clampInstall: 5, clampRent: 1, brace: 10, braceSetup: 5, braceTakedown: 5,
-    gate: 30, flexbase: 5, panelWidth: 10
+    gate: 30, flexbase: 5, panelWidth: 10,
+    echoInstall: 8, echoSell: 425, echoRent: 35, jerseyInstall: 390, jerseyRent: 100, miniInstall: 150, miniRent: 40
   };
 
   // ---------- storage (every access guarded) ----------
@@ -526,17 +535,17 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     var d = today();
     return {
       id: uid(), number: "", createdAt: null, updatedAt: null,
-      customer: { name: "", company: "", site: "", phone: "", email: "", fax: "" },
+      customer: { name: "", company: "", site: "", phone: "", email: "" },
       quoteDate: d, deliveryDate: "", validUntil: addDays(d, 30), validAuto: true, periods: 1,
       a: { lf4: 0, lf6: 0, lf8: 0 },
       b: { service: "setup", lf: 0, lfAuto: true, weekends: 0, holidays: 0 },
-      c: { screenHeight: "none", screenMode: "supply", screenLF: 0, sandbags: null, clampsInstalled: 0, clampsRental: 0, braces: 0, braceSetup: 0, braceTakedown: 0, gates: 0, flexbases: 0 },
+      c: { screenHeight: "none", screenMode: "supply", screenLF: 0, sandbags: null, clampsInstalled: 0, clampsRental: 0, braces: 0, braceSetup: 0, braceTakedown: 0, gates: 0, flexbases: 0, echoInstall: 0, echoSell: 0, echoRent: 0, jerseyInstall: 0, jerseyRent: 0, miniInstall: 0, miniRent: 0 },
       notes: ""
     };
   }
   function exampleQuote() {
     var q = blankQuote();
-    q.customer = { name: "Jordan Example", company: "Example Construction Ltd. (sample)", site: "123 Sample Road, Ottawa, ON", phone: "613-555-0100", email: "jordan@example.com", fax: "" };
+    q.customer = { name: "Jordan Example", company: "Example Construction Ltd. (sample)", site: "123 Sample Road, Ottawa, ON", phone: "613-555-0100", email: "jordan@example.com" };
     q.deliveryDate = addDays(q.quoteDate, 7);
     q.periods = 3;
     q.a.lf6 = 400;
@@ -599,6 +608,13 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     C.push({ key: "braceTakedown", group: "cb", name: "Wind brace take down", qty: bt, unit: "braces", amt: bt * R.braceTakedown, rateText: money(R.braceTakedown) + " per brace take down" });
     C.push({ key: "gates", group: "co", name: "Gates", qty: g, unit: "gates", amt: g * R.gate, rateText: money(R.gate) + " per gate" });
     C.push({ key: "flexbases", group: "co", name: "Flexbase rental", qty: fb, unit: "flexbases", periods: p, amt: fb * R.flexbase * p, rateText: money(R.flexbase) + " per flexbase per 4 weeks" });
+    var DIT = "delivery, install, setup & takedown";
+    [["echo", "Echo Barrier"], ["jersey", "Jersey Barrier"], ["mini", "Mini Jersey Barrier"]].forEach(function (b) {
+      var ins = Math.round(n0(c[b[0] + "Install"])), rent = Math.round(n0(c[b[0] + "Rent"]));
+      C.push({ key: b[0] + "Install", group: b[0], name: b[1] + " " + DIT, qty: ins, unit: "barriers", amt: ins * R[b[0] + "Install"], rateText: money(R[b[0] + "Install"]) + " per barrier" });
+      if (b[0] === "echo") { var sell = Math.round(n0(c.echoSell)); C.push({ key: "echoSell", group: "echo", name: "Echo Barrier purchase", qty: sell, unit: "barriers", amt: sell * R.echoSell, rateText: money(R.echoSell) + " each (sale)" }); }
+      C.push({ key: b[0] + "Rent", group: b[0], name: b[1] + " rental", qty: rent, unit: "barriers", periods: p, rate: R[b[0] + "Rent"], amt: rent * R[b[0] + "Rent"] * p, rateText: money(R[b[0] + "Rent"]) + " per barrier per month" });
+    });
     var subC = C.reduce(function (s, l) { return s + l.amt; }, 0);
 
     return { periods: p, totalLF: totalLF, panels: panels, A: A, B: B, C: C, subA: subA, subB: subB, subC: subC, total: subA + subB + subC,
@@ -620,9 +636,12 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     linesB: [["b.lf", "svc"], ["b.weekends", "weekends"], ["b.holidays", "holidays"]],
     linesScreen: [["c.sandbags", "sandbags"]],
     linesCB: [["c.clampsInstalled", "clampsInstalled"], ["c.clampsRental", "clampsRental"], ["c.braces", "braces"], ["c.braceSetup", "braceSetup"], ["c.braceTakedown", "braceTakedown"]],
-    linesCO: [["c.gates", "gates"], ["c.flexbases", "flexbases"]]
+    linesCO: [["c.gates", "gates"], ["c.flexbases", "flexbases"]],
+    linesEcho: [["c.echoInstall", "echoInstall"], ["c.echoSell", "echoSell"], ["c.echoRent", "echoRent"]],
+    linesJersey: [["c.jerseyInstall", "jerseyInstall"], ["c.jerseyRent", "jerseyRent"]],
+    linesMini: [["c.miniInstall", "miniInstall"], ["c.miniRent", "miniRent"]]
   };
-  var UNITS = { lf4: "LF", lf6: "LF", lf8: "LF", svc: "LF", weekends: "wknd", holidays: "hol", sandbags: "bags", clampsInstalled: "clamps", clampsRental: "clamps", braces: "braces", braceSetup: "braces", braceTakedown: "braces", gates: "gates", flexbases: "bases" };
+  var UNITS = { lf4: "LF", lf6: "LF", lf8: "LF", svc: "LF", weekends: "wknd", holidays: "hol", sandbags: "bags", clampsInstalled: "clamps", clampsRental: "clamps", braces: "braces", braceSetup: "braces", braceTakedown: "braces", gates: "gates", flexbases: "bases", echoInstall: "barr.", echoSell: "barr.", echoRent: "barr.", jerseyInstall: "barr.", jerseyRent: "barr.", miniInstall: "barr.", miniRent: "barr." };
   function buildRows() {
     Object.keys(ROWS).forEach(function (cid) {
       var html = ROWS[cid].map(function (r) {
@@ -863,8 +882,8 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
   // ---------- quote document ----------
   var TERMS = [
     "This agreement will commence on the day equipment is delivered to the customer's premises and terminate upon removal of equipment from the premises in good condition.",
-    "The customer agrees not to cause equipment to be removed from the job location without specific written consent from Battlefield Equipment Rentals.",
-    "The customer agrees to exercise care in the use and handling of equipment and will be responsible for any damages to equipment. The customer is responsible for the replacement cost of the equipment if complete loss occurs, including fire and theft. Replacement cost of a standard fence panel is $250.00, top clip $24.00 and base $45.00.",
+    "The customer agrees not to remove or permit the removal of any fence or accessories from the job location without prior written consent from Battlefield Equipment Rentals.",
+    "The customer agrees to exercise care in the use and handling of equipment and will be responsible for any damages to fence and accessories. The customer is responsible for the replacement cost of the fence and accessories if complete loss occurs, including fire and theft. Replacement cost of a standard fence panel is $250.00, top clip $24.00 and base $45.00.",
     "The customer assumes all risk and liability for injury to any person or damage to any property arising from the use, condition, possession or storage of the rental equipment. The customer will indemnify, defend and hold harmless Battlefield Equipment Rentals, its agents and employees for all claims, losses or damages relating to the use of equipment.",
     "The customer agrees to maintain personal injury, property damage and general liability insurance insuring the interest of Battlefield Equipment Rentals, the Lessee, and their authorized agents and employees. The policy will be for primary coverage and will have limits acceptable to Battlefield Equipment Rentals. Upon request by Battlefield Equipment Rentals, the Lessee shall deliver a certificate evidencing such insurance coverage.",
     "Battlefield Equipment Rentals hereby accepts the customer's order for the equipment and services, but such acceptance is expressly conditional upon acceptance of the conditions set forth herein. In the event the agreement is not signed, payment against any invoices shall constitute agreement to these terms.",
@@ -886,7 +905,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     var k = compute(Q), r = rep || {}, c = Q.customer;
     var repLines = [r.title, r.branch ? r.branch + " branch" : ""].filter(Boolean).join(", ");
     var contact = [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" · ");
-    var custLines = [c.company && c.name ? c.company : "", c.site, c.phone ? "Phone " + c.phone : "", c.fax ? "Fax " + c.fax : "", c.email].filter(Boolean);
+    var custLines = [c.company && c.name ? c.company : "", c.site, c.phone ? "Phone " + c.phone : "", c.email].filter(Boolean);
     var h = '<div class="qd"><div class="qd-sheet">' +
       '<div class="qd-top"><img class="qd-logo" src="' + LOGO_PNG + '" alt="Battlefield Equipment Rentals"><div class="qd-title"><h1>Temporary Fencing<br>Rental Quotation</h1>' +
       '<div>Quote <b>' + esc(Q.number || "DRAFT") + '</b> · ' + esc(longDate(Q.quoteDate)) + '</div></div></div>' +
@@ -900,7 +919,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       docRows(k.B, "Part B: Set up & take down / drop off & pick up", "The set up & take down or drop off & pick up charge rounds up to $500 when under $500. Additional trips to your site are subject to a minimum mobilization fee of $250 (one-way).", k.subB) +
       docRows(k.C, "Part C: Add-ons (sale & rent)", k.sandReq ? "When Battlefield sets up privacy screening, a sandbag must be purchased for every screened panel." : "", k.subC) +
       '</tbody></table>' +
-      '<div class="qd-totals avoid"><div class="qd-notes"><p><b>Rates per 4-week period</b> apply to fence, clamp, brace and flexbase rentals.</p><p>Replacement cost if lost or damaged beyond repair: fence panel $250.00, top clip $24.00, base $45.00.</p></div>' +
+      '<div class="qd-totals avoid"><div class="qd-notes"><p><b>Rates per 4-week period</b> apply to fence, clamp, brace and flexbase rentals. Barrier rentals are billed monthly, one month per 4-week period.</p><p>Replacement cost if lost or damaged beyond repair: fence panel $250.00, top clip $24.00, base $45.00.</p></div>' +
       '<div class="qd-box"><div class="r"><span>Total Part A</span><b>' + esc(money(k.subA)) + '</b></div><div class="r"><span>Total Part B</span><b>' + esc(money(k.subB)) + '</b></div><div class="r"><span>Total Part C</span><b>' + esc(money(k.subC)) + '</b></div>' +
       '<div class="grand"><span>Total estimated cost*</span><span>' + esc(money(k.total)) + '</span></div><div class="panels"><span>Total fence panels</span><b>' + esc(int(k.panels)) + '</b></div></div></div>' +
       '<div class="qd-disc avoid">*THIS IS NOT AN INVOICE · ALL APPLICABLE TAXES ARE EXTRA · ALL PRICES ARE NET · NO FURTHER DISCOUNTS</div>' +
