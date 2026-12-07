@@ -276,6 +276,32 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 .qd .qd-foot b { color: #000; }
 .qd .pb { page-break-before: always; break-before: page; }
 .qd .avoid { page-break-inside: avoid; break-inside: avoid; }
+/* Rental / Sales mode toggle */
+body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { display: none !important; }
+.modebar { max-width: 1240px; margin: 0 auto; padding-top: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.modebar + .wrap { padding-top: 16px; }
+.mode-toggle { display: inline-grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); }
+.mode-toggle button { height: 42px; min-width: 150px; padding: 0 20px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .02em; text-transform: uppercase; color: var(--ink-strong); }
+.mode-toggle button + button { border-left: 2px solid var(--ink-strong); }
+.mode-toggle button:hover { background: var(--surface-2); }
+.mode-toggle button[aria-pressed="true"] { background: var(--red); color: #fff; }
+@media (max-width: 420px) { .mode-toggle { display: grid; width: 100%; } .mode-toggle button { min-width: 0; } }
+.cline { display: grid; grid-template-columns: minmax(0, 1fr) 84px 112px 100px 32px; gap: 8px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.cline:first-child { border-top: 0; padding-top: 0; }
+.cline .inp.num { text-align: right; }
+.cline .amt { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-strong); }
+.cline .x { width: 32px; height: 32px; }
+.cline .amt.zero { color: var(--subtle); font-weight: 400; }
+.cline-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 112px 100px 32px; gap: 10px; }
+.cline-head span:nth-child(n+2) { text-align: right; }
+.money-in { position: relative; display: block; }
+.money-in::before { content: "$"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.money-in .inp { padding-left: 22px; }
+@media (max-width: 620px) {
+  .cline, .cline-head { grid-template-columns: minmax(0, 1fr) 72px 96px 32px; }
+  .cline .amt, .cline-head span:nth-child(4) { display: none; }
+}
+.pill-ink { background: var(--surface-2); color: var(--ink-strong); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -284,7 +310,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     <img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIj8+CjxzdmcgaWQ9IkNvbG9yX05PX0tleWxpbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMjg4IDcyIj4KICAKICA8ZGVmcz4KICAgIAogIDwvZGVmcz4KICA8Zz4KICAgIDxyZWN0IHg9IjE3Ny45NSIgd2lkdGg9IjExMC4wNSIgaGVpZ2h0PSI3MiI+PC9yZWN0PgogICAgPHJlY3QgZmlsbD0iI0FGMEUwRSIgd2lkdGg9IjE3Ny45NSIgaGVpZ2h0PSI3MiI+PC9yZWN0PgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTE5Ny40Myw0NS42M2wtMS4xMS4wM3YtNC42aDEuMjdjLjk2LDAsMS4yOC43MywxLjI4LDIuMzNzLS4zNSwyLjI0LTEuNDQsMi4yNE0yMDMuMDIsNTYuMTJ2LTQuOTNjMC0yLjM0LS44LTMuNy0yLjUyLTQuMDIsMi0uNTUsMi41NC0yLjI5LDIuNTQtNC41MiwwLTMuMTQtMS4wOS01LjA5LTQuNjEtNS4wOWgtNi4zMXYyMC4zM2g0LjIxdi04Ljg0aDEuMDRjMS4wMSwwLDEuNDkuNzIsMS40OSwxLjY5djUuNDFjMCwuOS4xOCwxLjU2LjI5LDEuNzRoNC4yNWMtLjE1LS4xNy0uMzctLjg3LS4zNy0xLjc3Ij48L3BhdGg+CiAgICA8cG9seWdvbiBmaWxsPSIjRkZGRkZGIiBwb2ludHM9IjI1Mi44NiAzNy41NiAyNTIuODYgNTcuOSAyNjEuNjcgNTcuOSAyNjEuNjcgNTQuMDQgMjU3LjE4IDU0LjA0IDI1Ny4xOCAzNy41NiAyNTIuODYgMzcuNTYiPjwvcG9seWdvbj4KICAgIDxwb2x5Z29uIGZpbGw9IiNGRkZGRkYiIHBvaW50cz0iMjA0Ljk5IDM3LjU1IDIwNSAzNy41NSAyMDUgNTcuODkgMjE0LjYyIDU3Ljg5IDIxNC42MiA1My45NyAyMDkuMzEgNTMuOTcgMjA5LjMxIDQ5LjQ1IDIxMy43OCA0OS40NSAyMTMuNzggNDUuNDcgMjA5LjMxIDQ1LjQ3IDIwOS4zMSA0MS40NCAyMTQuNDQgNDEuNDQgMjE0LjQ0IDM3LjU1IDIwNC45OSAzNy41NSI+PC9wb2x5Z29uPgogICAgPHBvbHlnb24gZmlsbD0iI0ZGRkZGRiIgcG9pbnRzPSIyMjAuNCAzNy41NyAyMjQuMTggNDggMjI0LjE4IDM3LjU3IDIyOC4yOCAzNy41NyAyMjguMjggNTcuODkgMjI0LjQ1IDU3Ljg5IDIyMC40IDQ3LjYgMjIwLjQgNTcuODkgMjE2LjIyIDU3Ljg5IDIxNi4yMiAzNy41NyAyMjAuNCAzNy41NyI+PC9wb2x5Z29uPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTI3My42NCw0My42OGgtNC4xdi0xLjM5YzAtLjY0LS4yNC0xLjM4LTEuMDctMS4zOC0uNjEsMC0xLjI3LjM3LTEuMzUsMS4xLS4xNCwxLjM3Ljc1LDIuMjYsMS42NiwzLjEzLDIuNCwyLjMyLDUuMyw0LjE5LDUuMDgsNy45OS0uMTIsMi4xMy0xLjQxLDQuMDYtMy40MSw0LjgzLTIuMjQuODUtNS42NS4zNy03LjA4LTEuNzItLjk3LTEuNDEtLjkyLTIuOTktLjg4LTQuNjRoNC4wN3YxLjQ5YzAsLjY4LjQzLDEuMzksMS4xNCwxLjQ4LDEuMzYuMTgsMS44My0uNzcsMS42Mi0xLjk4LS4xLS41OC0uMzgtMS4wNC0uNzUtMS40OC0xLjY2LTItNC4xLTMuMzMtNS4zMS01LjctMS42NC0zLjE5LS4wNy03LjMyLDMuNTUtOC4xMSwyLjE4LS40OCw0LjUzLjAzLDUuODYsMS45MS45NSwxLjM1LDEuMDMsMi44Ny45OCw0LjQ3Ij48L3BhdGg+CiAgICA8cG9seWdvbiBmaWxsPSIjRkZGRkZGIiBwb2ludHM9IjIzOS44MyAzNy41NyAyMzkuODMgNDEuNTIgMjM3IDQxLjUyIDIzNyA1Ny44OSAyMzIuNDIgNTcuODkgMjMyLjQyIDQxLjUyIDIyOS41OSA0MS41MiAyMjkuNTkgMzcuNTcgMjM5LjgzIDM3LjU3Ij48L3BvbHlnb24+CiAgICA8cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNMjQ1LjM1LDQxLjEzbDEuMDksOS40N2gtMi4xOGwxLjA5LTkuNDdaTTI0Mi41MiwzNy41N2wtMy4zNSwyMC4zMmg0LjI1bC40MS0zLjU5aDMuMDNzLjQxLDMuNTkuNDEsMy41OWg0LjI1bC0zLjM3LTIwLjMyaC01LjY0WiI+PC9wYXRoPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTI3Ni4wNCwzOS4yOWMtLjU0LDAtLjY0LS4zMi0uNjItLjY4aC40NGMwLC4yLDAsLjM3LjI1LjM3LjE1LDAsLjIyLS4xLjIyLS4yNCwwLS4zOC0uODgtLjQtLjg4LTEuMDIsMC0uMzMuMTYtLjU5LjY5LS41OS40MywwLC42NC4xOS42MS42M2gtLjQzYzAtLjE2LS4wMy0uMzItLjItLjMyLS4xNCwwLS4yMy4wOC0uMjMuMjIsMCwuNC44OC4zNi44OCwxLjAyLDAsLjU0LS40LjYxLS43My42MSI+PC9wYXRoPgogICAgPHBvbHlnb24gZmlsbD0iI0ZGRkZGRiIgcG9pbnRzPSIyNzYuOTYgMzkuMjYgMjc2Ljk2IDM3LjE3IDI3Ny42NiAzNy4xNyAyNzcuOTkgMzguNTkgMjc4IDM4LjU5IDI3OC4zNCAzNy4xNyAyNzkuMDIgMzcuMTcgMjc5LjAyIDM5LjI2IDI3OC42IDM5LjI2IDI3OC42IDM3LjY1IDI3OC41OSAzNy42NSAyNzguMTkgMzkuMjYgMjc3Ljc3IDM5LjI2IDI3Ny4zOSAzNy42NSAyNzcuMzggMzcuNjUgMjc3LjM4IDM5LjI2IDI3Ni45NiAzOS4yNiI+PC9wb2x5Z29uPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTIwMS45MiwzMWMuNzgtLjY1LjkyLTEuNDYuOTItMi4xOHYtMy4wNGgtNC4yNXY0LjEzYzAsLjU5LS40OCwxLjA3LTEuMDcsMS4wN3MtMS4wMy0uNDgtMS4wMy0xLjA3di0xMS42OWMwLS41OS40NC0xLjA3LDEuMDMtMS4wN3MxLjA3LjQ4LDEuMDcsMS4wN3Y0LjE1aDQuMjR2LTQuMzFjMC0yLjM4LTEuNTUtNC4zNC01LjM1LTQuMzQtMy44OSwwLTUuMzYsMS45Ny01LjM2LDQuMzV2MTIuMjFjMCwyLjM2LDEuODcsNC4xNSw0LjI3LDQuMTVoMS4zMmw0LjIxLTMuNDFaIj48L3BhdGg+CiAgICA8cG9seWdvbiBmaWxsPSIjRkZGRkZGIiBwb2ludHM9IjIxOC42NyAzMS40OCAyMTguNjcgMTguMDYgMjE1Ljc0IDE4LjA2IDIxNS43NCAxNC4xIDIyNi4zNSAxNC4xIDIyNi4zNSAxOC4wNiAyMjMuNCAxOC4wNiAyMjMuNCAzNC4zOSAyMjIuMTQgMzQuMzkgMjE4LjY3IDMxLjQ4Ij48L3BvbHlnb24+CiAgICA8cG9seWdvbiBmaWxsPSIjRkZDQzAwIiBwb2ludHM9IjIyMC41NyAzNC40MSAyMTAuMjQgMjUuNzYgMTk5LjUzIDM0LjQxIDIyMC41NyAzNC40MSI+PC9wb2x5Z29uPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTIxMy4xOSwxNC4xM2gtNS45MmwtMy40NSwxNS40Nyw2LjQyLTUuMTgsNi42OSw1LjYxLTMuNzUtMTUuOVpNMjA5LjA5LDIzLjQybDEuMTQtNS44NSwxLjE0LDUuODVoLTIuMjhaIj48L3BhdGg+CiAgPC9nPgogIDxyZWN0IGZpbGw9Im5vbmUiIHg9IjIxLjI2IiB5PSIxMy43MSIgd2lkdGg9IjEzNS40NCIgaGVpZ2h0PSI0NC4xOSI+PC9yZWN0PgogIDxnPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTIxLjI2LDI0LjMzaDUuMzVjMS42OSwwLDIuOTcuMTUsMy44NC40NHMxLjU3Ljg4LDIuMTEsMS43N2MuNTQuODkuOCwyLjMzLjgsNC4zMSwwLDEuMzQtLjE5LDIuMjctLjU3LDIuOC0uMzguNTMtMS4xMy45NC0yLjI0LDEuMjIsMS4yNC4zMSwyLjA5LjgzLDIuNTMsMS41Ni40NC43Mi42NywxLjgzLjY3LDMuMzJ2Mi4xM2MwLDEuNTUtLjE2LDIuNzEtLjQ4LDMuNDUtLjMyLjc1LS44MywxLjI2LTEuNTIsMS41My0uNy4yOC0yLjEyLjQxLTQuMjguNDFoLTYuMjF2LTIyLjk0Wk0yNi42NCwyOC4yNHY1LjA3Yy4yMywwLC40LS4wMi41Mi0uMDIuNTEsMCwuODQtLjE0Ljk4LS40My4xNC0uMjguMjEtMS4xLjIxLTIuNDYsMC0uNzEtLjA2LTEuMjItLjE3LTEuNS0uMTItLjI5LS4yNy0uNDYtLjQ1LS41NC0uMTktLjA3LS41NS0uMTItMS4wOS0uMTNaTTI2LjY0LDM2LjkxdjYuNDVjLjc0LS4wMywxLjIxLS4xNiwxLjQxLS40LjItLjI0LjMtLjgyLjMtMS43NXYtMi4xNWMwLS45OC0uMDktMS41OC0uMjctMS43OS0uMTgtLjIxLS42Ni0uMzMtMS40NC0uMzZaIj48L3BhdGg+CiAgICA8cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNNDYuMjQsMjQuMzNsMy4xMSwyMi45NGgtNS40N2wtLjI5LTQuMTJoLTEuOTZsLS4zLDQuMTJoLTUuNTZsMi43My0yMi45NGg3Ljc1Wk00My40LDM5LjA4Yy0uMjQtMi41OS0uNTEtNS44Mi0uNzktOS42Ny0uNTIsNC40Mi0uODUsNy42NS0uOTksOS42N2gxLjc4WiI+PC9wYXRoPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTYwLjk3LDI0LjMzdjQuNmgtMy4xOXYxOC4zNGgtNS4zOHYtMTguMzRoLTMuMTl2LTQuNmgxMS43N1oiPjwvcGF0aD4KICAgIDxwYXRoIGZpbGw9IiNGRkZGRkYiIGQ9Ik03NC4zNCwyNC4zM3Y0LjZoLTMuMTl2MTguMzRoLTUuMzl2LTE4LjM0aC0zLjE5di00LjZoMTEuNzdaIj48L3BhdGg+CiAgICA8cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNODIuMjYsMjQuMzN2MTguMzRoMy4yNHY0LjZoLTguNjJ2LTIyLjk0aDUuMzhaIj48L3BhdGg+CiAgICA8cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNODguMTQsMjQuMzNoOC45NnY0LjZoLTMuNTd2NC4zNGgzLjMzdjQuMzloLTMuMzN2NS4wMmgzLjkxdjQuNmgtOS4yOXYtMjIuOTRaIj48L3BhdGg+CiAgICA8cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNMTAwLjMyLDI0LjMzaDkuMDV2NC42aC0zLjY3djQuMzRoMy4yNHY0LjM5aC0zLjI0djkuNjJoLTUuMzl2LTIyLjk0WiI+PC9wYXRoPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTExNy40MiwyNC4zM3YyMi45NGgtNS4zOXYtMjIuOTRoNS4zOVoiPjwvcGF0aD4KICAgIDxwYXRoIGZpbGw9IiNGRkZGRkYiIGQ9Ik0xMjAuODcsMjQuMzNoOC45NnY0LjZoLTMuNTd2NC4zNGgzLjMzdjQuMzloLTMuMzN2NS4wMmgzLjkxdjQuNmgtOS4yOXYtMjIuOTRaIj48L3BhdGg+CiAgICA8cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNMTM4LjQzLDI0LjMzdjE4LjM0aDMuMjR2NC42aC04LjYydi0yMi45NGg1LjM4WiI+PC9wYXRoPgogICAgPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTE0NC4zLDI0LjMzaDQuMDFjMi41OCwwLDQuMzMuMTMsNS4yNC40LjkxLjI2LDEuNi43LDIuMDgsMS4zLjQ3LjYuNzcsMS4yOC44OSwyLjAyLjEyLjc0LjE4LDIuMi4xOCw0LjM3djguMDRjMCwyLjA1LS4wOSwzLjQzLS4yNiw0LjEzLS4xNy42OS0uNDcsMS4yNC0uOTEsMS42My0uNDMuMzktLjk3LjY3LTEuNi44Mi0uNjQuMTUtMS42LjIzLTIuODcuMjNoLTYuNzV2LTIyLjk0Wk0xNDkuNjksMjguMjR2MTUuMTJjLjc0LDAsMS4xOS0uMTgsMS4zNy0uNTIuMTctLjM1LjI1LTEuMjkuMjUtMi44MnYtOC45M2MwLTEuMDQtLjAzLTEuNzEtLjA4LTItLjA2LS4yOS0uMTktLjUxLS4zOS0uNjUtLjIxLS4xNC0uNTktLjIxLTEuMTUtLjIxWiI+PC9wYXRoPgogIDwvZz4KPC9zdmc+" alt="Battlefield Equipment Rentals">
     <div class="app-title">
       <span class="eyebrow">Battlefield Equipment Rentals</span>
-      <h1>Temporary Fence Rental Quote</h1>
+      <h1 id="appTitle">Temporary Fence Rental Quote</h1>
     </div>
     <div class="top-actions">
       <button class="rep-chip" id="repChip" type="button" aria-label="Edit your contact info">
@@ -297,6 +323,13 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
   </div>
 </header>
 
+<nav class="modebar" aria-label="Quote type">
+  <div class="mode-toggle" role="group" aria-label="Quote type">
+    <button type="button" id="modeRental" data-mode="rental" aria-pressed="true">Rental Quote</button>
+    <button type="button" id="modeSale" data-mode="sale" aria-pressed="false">Sales Quote</button>
+  </div>
+</nav>
+
 <main class="wrap">
   <div class="form" id="form">
     <div class="banner" id="repBanner" hidden>
@@ -304,7 +337,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       <button class="btn" type="button" id="repBannerBtn">Add my info</button>
     </div>
     <div class="banner" id="exampleBanner" hidden>
-      <p><strong>New quote.</strong> Fill in the customer and footage below, or load an example to see how the totals work.</p>
+      <p id="exampleText"><strong>New quote.</strong> Fill in the customer and footage below, or load an example to see how the totals work.</p>
       <button class="btn btn-outline" type="button" id="loadExample">Load example</button>
     </div>
 
@@ -322,7 +355,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
           <div class="field"><label for="q_date">Quote date</label><input class="inp" id="q_date" data-k="quoteDate" type="date"></div>
           <div class="field"><label for="q_delivery">Est. delivery date</label><input class="inp" id="q_delivery" data-k="deliveryDate" type="date"></div>
           <div class="field"><label for="q_valid">Valid until</label><input class="inp" id="q_valid" data-k="validUntil" type="date"><span class="hint" id="validHint">30 days from the quote date</span></div>
-          <div class="field"><label for="q_periods">Rental term</label>
+          <div class="field rental-only"><label for="q_periods">Rental term</label>
             <div class="qty" style="display:flex;gap:8px;align-items:center"><input class="inp num" id="q_periods" data-k="periods" data-num="1" type="number" min="1" step="1" inputmode="numeric" style="text-align:right;max-width:90px"><span class="hint" style="font-size:13px">× 4-week periods</span></div>
             <span class="hint">Applies to every monthly charge</span>
           </div>
@@ -330,7 +363,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       </div>
     </section>
 
-    <section class="card" aria-labelledby="h-a">
+    <section class="card rental-only" aria-labelledby="h-a">
       <div class="card-h"><h2 id="h-a"><span class="part">Part A</span>Monthly fence rental</h2><span class="subtotal money" id="subA">$0.00</span></div>
       <div class="card-b">
         <p class="note">Temporary fencing comes with all bases, clips, gates and castors necessary, as per customer request. Panels are 10' wide.</p>
@@ -339,7 +372,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       </div>
     </section>
 
-    <section class="card" aria-labelledby="h-b">
+    <section class="card rental-only" aria-labelledby="h-b">
       <div class="card-h"><h2 id="h-b"><span class="part">Part B</span>Delivery &amp; installation</h2><span class="subtotal money" id="subB">$0.00</span></div>
       <div class="card-b">
         <div class="seg" role="radiogroup" aria-label="Delivery service">
@@ -352,7 +385,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       </div>
     </section>
 
-    <section class="card" aria-labelledby="h-c">
+    <section class="card rental-only" aria-labelledby="h-c">
       <div class="card-h"><h2 id="h-c"><span class="part">Part C</span>Add-ons (sale &amp; rent)</h2><span class="subtotal money" id="subC">$0.00</span></div>
       <div class="card-b">
         <h3 class="subhead">Privacy screening</h3>
@@ -389,6 +422,30 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       </div>
     </section>
 
+    <section class="card sale-only" aria-labelledby="h-sa">
+      <div class="card-h"><h2 id="h-sa"><span class="part">Part A</span>Fence sales</h2><span class="subtotal money" id="subSA">$0.00</span></div>
+      <div class="card-b">
+        <p class="note">Enter how many of each item the customer is buying. Prices are fixed.</p>
+        <div class="lines" id="linesSA"></div>
+        <h3 class="subhead">Additional items</h3>
+        <p class="note">For anything not listed above. Enter a description, quantity and unit price.</p>
+        <div class="cline-head lbl" aria-hidden="true"><span>Description</span><span>Qty</span><span>Unit price</span><span>Amount</span><span></span></div>
+        <div id="linesCustom"></div>
+        <div><button class="btn btn-outline btn-sm" type="button" id="addCustom">+ Add line</button></div>
+      </div>
+    </section>
+
+    <section class="card sale-only" aria-labelledby="h-sb">
+      <div class="card-h"><h2 id="h-sb"><span class="part">Part B</span>Delivery</h2><span class="subtotal money" id="subSB">$0.00</span></div>
+      <div class="card-b">
+        <div class="line">
+          <div class="what"><div class="name" id="f_sdel_name">Drop off only</div><div class="rate">Enter the delivery cost for this order</div></div>
+          <div class="qty"><span class="money-in" style="width:100%"><input class="inp num" id="f_sdel" data-k="s.delivery" data-num="1" type="number" min="0" step="0.01" inputmode="decimal" aria-labelledby="f_sdel_name" style="text-align:right"></span></div>
+          <div class="amt" id="f_sdel_amt">$0.00</div>
+        </div>
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="h-n">
       <div class="card-h"><h2 id="h-n">Notes for the customer</h2><span class="sub">Optional. Printed on the quote.</span></div>
       <div class="card-b">
@@ -404,9 +461,9 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
         <div class="state" id="sumState">Draft</div>
       </div>
       <div class="sum-body">
-        <div class="sum-row"><span>Part A · Fence rental</span><span id="sumA">$0.00</span></div>
-        <div class="sum-row"><span>Part B · Delivery &amp; install</span><span id="sumB">$0.00</span></div>
-        <div class="sum-row"><span>Part C · Add-ons</span><span id="sumC">$0.00</span></div>
+        <div class="sum-row"><span id="sumALbl">Part A · Fence rental</span><span id="sumA">$0.00</span></div>
+        <div class="sum-row"><span id="sumBLbl">Part B · Delivery &amp; install</span><span id="sumB">$0.00</span></div>
+        <div class="sum-row rental-only"><span>Part C · Add-ons</span><span id="sumC">$0.00</span></div>
       </div>
       <div class="sum-total">
         <span class="lbl" style="font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:600">Total estimated cost</span>
@@ -415,7 +472,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       </div>
       <div class="sum-facts">
         <div><b id="sumPanels">0</b><small>Fence panels</small></div>
-        <div><b id="sumLF">0</b><small>Linear feet</small></div>
+        <div><b id="sumLF">0</b><small id="sumLFLbl">Linear feet</small></div>
       </div>
       <div class="sum-actions">
         <ul class="warnings" id="warnings"></ul>
@@ -467,7 +524,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 <dialog id="savedDlg" aria-labelledby="savedDlgTitle">
   <div class="dlg-h"><h2 id="savedDlgTitle">Saved quotes</h2><button class="x" type="button" id="closeSaved" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="dlg-b">
-    <input class="inp" id="savedSearch" type="search" placeholder="Search by quote number, customer, company or jobsite">
+    <input class="inp" id="savedSearch" type="search" placeholder="Search by quote number, customer, company, jobsite, rental or sale">
     <p class="note" id="savedDirty" hidden>The quote you're working on has unsaved changes. Opening another quote will replace it.</p>
     <div class="saved-list" id="savedList"></div>
   </div>
@@ -499,7 +556,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     };
     img.src = LOGO;
   })();
-  var KEY = { rep: "bfr.fenceQuote.rep", quotes: "bfr.fenceQuote.quotes", counter: "bfr.fenceQuote.counter", draft: "bfr.fenceQuote.draft" };
+  var KEY = { rep: "bfr.fenceQuote.rep", quotes: "bfr.fenceQuote.quotes", counter: "bfr.fenceQuote.counter", counterSale: "bfr.fenceQuote.counterSale", draft: "bfr.fenceQuote.draft" };
 
   // Fixed rates from the Temporary Fencing Rental Quotation. Reps cannot change these.
   var R = {
@@ -510,6 +567,18 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     gate: 30, flexbase: 5, panelWidth: 10,
     echoInstall: 8, echoSell: 425, echoRent: 35, jerseyInstall: 390, jerseyRent: 100, miniInstall: 150, miniRent: 40
   };
+
+  // Fixed sale prices for the Sales Quote (Part A: Fence sales). Reps enter quantities only.
+  var SALE_ITEMS = [
+    { key: "p4", name: "4' x 10' galvanized panel", price: 250, unit: "panels" },
+    { key: "p6", name: "6' x 10' galvanized panel", price: 180, unit: "panels" },
+    { key: "p8", name: "8' x 10' galvanized panel", price: 300, unit: "panels" },
+    { key: "caps", name: "Caps & locking clamps", price: 24, unit: "each" },
+    { key: "flex", name: "Flexweight Base units", price: 75, unit: "units" },
+    { key: "brace", name: "Wind Brace units", price: 150, unit: "units" },
+    { key: "bases", name: "Bases (all sizes)", price: 45, unit: "bases" }
+  ];
+  var CUSTOM_DEFAULT = 3;
 
   // ---------- storage (every access guarded) ----------
   function load(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -531,20 +600,47 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
   function get(o, path) { return path.split(".").reduce(function (a, k) { return a == null ? a : a[k]; }, o); }
   function set(o, path, v) { var ks = path.split("."); var last = ks.pop(); var t = ks.reduce(function (a, k) { return a[k]; }, o); t[last] = v; }
 
-  function blankQuote() {
+  function blankSale() {
+    var s = { items: {}, custom: [], delivery: 0 };
+    SALE_ITEMS.forEach(function (it) { s.items[it.key] = 0; });
+    for (var i = 0; i < CUSTOM_DEFAULT; i++) s.custom.push({ d: "", q: 0, p: 0 });
+    return s;
+  }
+  // Older saved quotes have no type (they are rentals) and no sales block.
+  function normalize(q) {
+    if (!q) return q;
+    if (q.type !== "sale") q.type = "rental";
+    var b = blankSale();
+    if (!q.s || typeof q.s !== "object") q.s = b;
+    if (!q.s.items) q.s.items = b.items;
+    SALE_ITEMS.forEach(function (it) { if (q.s.items[it.key] == null) q.s.items[it.key] = 0; });
+    if (!Array.isArray(q.s.custom)) q.s.custom = b.custom;
+    if (q.s.delivery == null) q.s.delivery = 0;
+    return q;
+  }
+  function blankQuote(type) {
     var d = today();
     return {
-      id: uid(), number: "", createdAt: null, updatedAt: null,
+      id: uid(), type: type === "sale" ? "sale" : "rental", number: "", createdAt: null, updatedAt: null,
       customer: { name: "", company: "", site: "", phone: "", email: "" },
       quoteDate: d, deliveryDate: "", validUntil: addDays(d, 30), validAuto: true, periods: 1,
       a: { lf4: 0, lf6: 0, lf8: 0 },
       b: { service: "setup", lf: 0, lfAuto: true, weekends: 0, holidays: 0 },
       c: { screenHeight: "none", screenMode: "supply", screenLF: 0, sandbags: null, clampsInstalled: 0, clampsRental: 0, braces: 0, braceSetup: 0, braceTakedown: 0, gates: 0, flexbases: 0, echoInstall: 0, echoSell: 0, echoRent: 0, jerseyInstall: 0, jerseyRent: 0, miniInstall: 0, miniRent: 0 },
+      s: blankSale(),
       notes: ""
     };
   }
-  function exampleQuote() {
-    var q = blankQuote();
+  function exampleQuote(type) {
+    var q = blankQuote(type);
+    if (q.type === "sale") {
+      q.customer = { name: "Jordan Example", company: "Example Construction Ltd. (sample)", site: "123 Sample Road, Ottawa, ON", phone: "613-555-0100", email: "jordan@example.com" };
+      q.deliveryDate = addDays(q.quoteDate, 7);
+      q.s.items.p6 = 40; q.s.items.bases = 82; q.s.items.caps = 80; q.s.items.brace = 4;
+      q.s.custom[0] = { d: "Walk-through gate (sample)", q: 1, p: 325 };
+      q.s.delivery = 350;
+      return q;
+    }
     q.customer = { name: "Jordan Example", company: "Example Construction Ltd. (sample)", site: "123 Sample Road, Ottawa, ON", phone: "613-555-0100", email: "jordan@example.com" };
     q.deliveryDate = addDays(q.quoteDate, 7);
     q.periods = 3;
@@ -556,7 +652,26 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
   }
 
   // ---------- calculation (mirrors the paper form) ----------
-  function compute(q) {
+  function compute(q) { return q.type === "sale" ? computeSale(q) : computeRental(q); }
+  function computeSale(q) {
+    var s = q.s || blankSale();
+    var A = SALE_ITEMS.map(function (it) {
+      var qty = Math.round(n0(s.items[it.key]));
+      return { key: it.key, name: it.name, rate: it.price, qty: qty, unit: it.unit, amt: qty * it.price, rateText: money(it.price) + " each" };
+    });
+    var custom = (s.custom || []).map(function (c, i) {
+      var qty = n0(c.q), price = n0(c.p), d = String(c.d || "").trim();
+      return { key: "custom" + i, idx: i, name: d, rate: price, qty: qty, unit: "", amt: qty * price, rateText: money(price) + " each", custom: true, used: !!(d || qty * price > 0) };
+    });
+    var usedCustom = custom.filter(function (l) { return l.used; });
+    var subA = A.concat(custom).reduce(function (t, l) { return t + l.amt; }, 0);
+    var del = Math.round(n0(s.delivery) * 100) / 100;
+    var B = [{ key: "delivery", name: "Drop off only", qty: del > 0 ? 1 : 0, unit: "", amt: del, rateText: "Delivery to the jobsite" }];
+    var panels = ["p4", "p6", "p8"].reduce(function (t, k) { return t + Math.round(n0(s.items[k])); }, 0);
+    var itemCount = A.filter(function (l) { return l.qty > 0; }).length + usedCustom.length;
+    return { sale: true, A: A, custom: custom, usedCustom: usedCustom, B: B, subA: subA, subB: del, total: subA + del, panels: panels, itemCount: itemCount };
+  }
+  function computeRental(q) {
     var p = Math.max(1, Math.round(n0(q.periods)) || 1);
     var lf4 = n0(q.a.lf4), lf6 = n0(q.a.lf6), lf8 = n0(q.a.lf8);
     var totalLF = lf4 + lf6 + lf8;
@@ -625,8 +740,9 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
   var rep = load(KEY.rep, null);
   var quotes = load(KEY.quotes, []);
   if (!Array.isArray(quotes)) quotes = [];
+  quotes.forEach(normalize);
   var draft = load(KEY.draft, null);
-  var Q = draft && draft.q ? draft.q : blankQuote();
+  var Q = normalize(draft && draft.q ? draft.q : blankQuote());
   var dirty = !!(draft && draft.dirty);
   var lastSavedJSON = null;
 
@@ -654,6 +770,26 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       }).join("");
       $(cid).innerHTML = html;
     });
+    $("linesSA").innerHTML = SALE_ITEMS.map(function (it) {
+      var id = "f_s_" + it.key;
+      return '<div class="line" data-line="s_' + it.key + '">' +
+        '<div class="what"><div class="name" id="' + id + '_name">' + esc(it.name) + '</div><div class="rate">' + esc(money(it.price) + " each") + '</div></div>' +
+        '<div class="qty"><input class="inp num" id="' + id + '" data-k="s.items.' + it.key + '" data-num="1" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="' + id + '_name"><span class="unit">' + esc(it.unit) + '</span></div>' +
+        '<div class="amt" id="' + id + '_amt">$0.00</div></div>';
+    }).join("");
+  }
+  // Fillable lines for extra sale items. Rebuilt only when lines are added, removed or loaded, so typing keeps focus.
+  function buildCustom() {
+    $("linesCustom").innerHTML = Q.s.custom.map(function (c, i) {
+      var n = i + 1;
+      return '<div class="cline">' +
+        '<input class="inp" data-ci="' + i + '" data-cf="d" aria-label="Additional item ' + n + ' description" placeholder="Item description" value="' + esc(c.d || "") + '">' +
+        '<input class="inp num" data-ci="' + i + '" data-cf="q" aria-label="Additional item ' + n + ' quantity" type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="' + (c.q ? esc(c.q) : "") + '">' +
+        '<span class="money-in"><input class="inp num" data-ci="' + i + '" data-cf="p" aria-label="Additional item ' + n + ' unit price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="' + (c.p ? esc(c.p) : "") + '"></span>' +
+        '<span class="amt" id="cl_amt_' + i + '">$0.00</span>' +
+        '<button class="x" type="button" data-cdel="' + i + '" aria-label="Remove additional item ' + n + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '</div>';
+    }).join("");
   }
 
   // ---------- fill inputs from state ----------
@@ -666,11 +802,26 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     $("svc_setup").checked = Q.b.service !== "dropoff";
     $("svc_drop").checked = Q.b.service === "dropoff";
     $("b_lfAuto").checked = !!Q.b.lfAuto;
+    buildCustom();
+    applyMode();
+  }
+  function applyMode() {
+    var sale = Q.type === "sale";
+    document.body.setAttribute("data-mode", sale ? "sale" : "rental");
+    $("modeRental").setAttribute("aria-pressed", String(!sale));
+    $("modeSale").setAttribute("aria-pressed", String(sale));
+    $("appTitle").textContent = sale ? "Temporary Fence Sales Quote" : "Temporary Fence Rental Quote";
+    document.title = sale ? "Fence Sales Quote Builder" : "Fence Rental Quote Builder";
+    $("sumALbl").textContent = sale ? "Part A · Fence sales" : "Part A · Fence rental";
+    $("sumBLbl").textContent = sale ? "Part B · Delivery" : "Part B · Delivery & install";
+    $("sumLFLbl").textContent = sale ? "Line items" : "Linear feet";
+    $("exampleText").innerHTML = sale ? "<strong>New sales quote.</strong> Fill in the customer and the items they're buying, or load an example to see how the totals work." : "<strong>New quote.</strong> Fill in the customer and footage below, or load an example to see how the totals work.";
   }
 
   // ---------- render ----------
   function lineByKey(calc, key) { return calc.A.concat(calc.B, calc.C).filter(function (l) { return l.key === key; })[0]; }
   function render() {
+    if (Q.type === "sale") return renderSale();
     var k = compute(Q);
     // line rows
     Object.keys(ROWS).forEach(function (cid) {
@@ -739,17 +890,58 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     updateEmailLink(k);
     return k;
   }
-  function isEmpty() { var b = blankQuote(); return !Q.number && JSON.stringify([Q.customer, Q.a, Q.c, Q.b.weekends, Q.b.holidays, Q.notes, Q.deliveryDate]) === JSON.stringify([b.customer, b.a, b.c, 0, 0, "", ""]); }
+  function renderSale() {
+    var k = compute(Q);
+    k.A.forEach(function (l) { var a = $("f_s_" + l.key + "_amt"); a.textContent = money(l.amt); a.classList.toggle("zero", !l.amt); });
+    k.custom.forEach(function (l) { var a = $("cl_amt_" + l.idx); if (a) { a.textContent = money(l.amt); a.classList.toggle("zero", !l.amt); } });
+    var da = $("f_sdel_amt"); da.textContent = money(k.subB); da.classList.toggle("zero", !k.subB);
+    $("subSA").textContent = money(k.subA); $("subSB").textContent = money(k.subB);
+    $("sumA").textContent = money(k.subA); $("sumB").textContent = money(k.subB);
+    $("sumTotal").textContent = money(k.total);
+    $("sumPanels").textContent = int(k.panels); $("sumLF").textContent = int(k.itemCount);
+    renderHead();
+    var w = [];
+    if (!repReady()) w.push("Add your contact info so it shows on the quote.");
+    if (!Q.customer.name && !Q.customer.company) w.push("Add the customer name or company.");
+    if (!k.itemCount) w.push("Enter at least one item in Part A.");
+    k.usedCustom.forEach(function (l) {
+      if (!l.name) w.push("Additional item " + (l.idx + 1) + " needs a description.");
+      else if (!l.qty || !l.rate) w.push("Add the quantity and unit price for \u201c" + l.name + "\u201d.");
+    });
+    $("warnings").innerHTML = w.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+    $("repBanner").hidden = repReady();
+    $("exampleBanner").hidden = !isEmpty();
+    updateEmailLink(k);
+    return k;
+  }
+  function renderHead() {
+    $("sumNo").textContent = Q.number || "Not saved yet";
+    $("sumState").textContent = !Q.number ? "Draft" : (dirty ? "Unsaved changes" : "Saved " + (Q.updatedAt ? new Date(Q.updatedAt).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : ""));
+  }
+  function isEmpty() {
+    var b = blankQuote(Q.type);
+    if (Q.number) return false;
+    if (Q.type === "sale") return JSON.stringify([Q.customer, Q.s.items, Q.s.custom.filter(function (c) { return c.d || c.q || c.p; }).length, n0(Q.s.delivery), Q.notes, Q.deliveryDate]) === JSON.stringify([b.customer, b.s.items, 0, 0, "", ""]);
+    return JSON.stringify([Q.customer, Q.a, Q.c, Q.b.weekends, Q.b.holidays, Q.notes, Q.deliveryDate]) === JSON.stringify([b.customer, b.a, b.c, 0, 0, "", ""]);
+  }
   function repReady() { return !!(rep && rep.name && (rep.email || rep.phone || rep.mobile)); }
 
   // ---------- input binding ----------
   function persistDraft() { store(KEY.draft, { q: Q, dirty: dirty }); }
   function changed() { dirty = true; persistDraft(); render(); }
   document.addEventListener("input", function (e) {
-    var el = e.target; var k = el.getAttribute && el.getAttribute("data-k"); if (!k) return;
+    var el = e.target;
+    if (el.getAttribute && el.hasAttribute("data-ci")) {
+      var line = Q.s.custom[+el.getAttribute("data-ci")]; if (!line) return;
+      var f = el.getAttribute("data-cf");
+      line[f] = f === "d" ? el.value : n0(el.value);
+      changed(); return;
+    }
+    var k = el.getAttribute && el.getAttribute("data-k"); if (!k) return;
     var v = el.value;
     if (el.getAttribute("data-num")) {
       if (k === "c.sandbags") v = v === "" ? null : Math.max(0, Math.round(n0(v)));
+      else if (k.indexOf("s.items.") === 0) v = Math.round(n0(v));
       else v = n0(v);
       if (k === "periods") v = Math.max(1, Math.round(v) || 1);
     }
@@ -766,6 +958,43 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     if (el.id === "f_sandbags") { render(); }
     if (el.id === "q_periods" && !el.value) { el.value = 1; }
   });
+
+  // ---------- sales: additional item lines ----------
+  $("addCustom").addEventListener("click", function () {
+    Q.s.custom.push({ d: "", q: 0, p: 0 }); buildCustom(); changed();
+    var ins = $("linesCustom").querySelectorAll('[data-cf="d"]'); if (ins.length) ins[ins.length - 1].focus();
+  });
+  $("linesCustom").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cdel]"); if (!b) return;
+    Q.s.custom.splice(+b.getAttribute("data-cdel"), 1);
+    if (!Q.s.custom.length) Q.s.custom.push({ d: "", q: 0, p: 0 });
+    buildCustom(); changed();
+  });
+
+  // ---------- rental / sales toggle ----------
+  var modeArmed = null;
+  function switchMode(type) {
+    if (Q.type === type) return;
+    if (Q.number) {
+      // A saved quote keeps its type and number. Start a new quote of the other type with the same customer & jobsite.
+      if (dirty && modeArmed !== type) {
+        modeArmed = type;
+        setStatus("Quote " + Q.number + " has unsaved changes. Save it first, or click " + (type === "sale" ? "Sales Quote" : "Rental Quote") + " again to switch anyway.");
+        setTimeout(function () { modeArmed = null; }, 4000);
+        return;
+      }
+      var keep = { customer: clone(Q.customer), deliveryDate: Q.deliveryDate, notes: Q.notes };
+      Q = blankQuote(type); Q.customer = keep.customer; Q.deliveryDate = keep.deliveryDate; Q.notes = keep.notes;
+      dirty = !isEmpty();
+      toast("Started a new " + (type === "sale" ? "sales" : "rental") + " quote with the same customer & jobsite");
+    } else {
+      Q.type = type;
+    }
+    modeArmed = null;
+    persistDraft(); fillInputs(); render(); hideEmailBox(); setStatus("");
+  }
+  $("modeRental").addEventListener("click", function () { switchMode("rental"); });
+  $("modeSale").addEventListener("click", function () { switchMode("sale"); });
 
   // ---------- rep ----------
   function initials(n) { return (n || "").split(/\s+/).filter(Boolean).slice(0, 2).map(function (s) { return s[0].toUpperCase(); }).join("") || "?"; }
@@ -797,19 +1026,21 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
   });
 
   // ---------- quote numbers & saving ----------
-  function nextNumber() {
-    var n = (parseInt(load(KEY.counter, 0), 10) || 0) + 1;
+  // Rental quotes are FQ-..., sales quotes are FS-... with their own running count.
+  function nextNumber(type) {
+    var sale = type === "sale", ck = sale ? KEY.counterSale : KEY.counter, pre = sale ? "FS-" : "FQ-";
+    var n = (parseInt(load(ck, 0), 10) || 0) + 1;
     // Never reuse a number already in the saved list
     var d = new Date(), yymm = String(d.getFullYear()).slice(2) + ("0" + (d.getMonth() + 1)).slice(-2);
     var ini = rep && rep.name ? initials(rep.name) : "BR";
     var num;
-    do { num = "FQ-" + ini + "-" + yymm + "-" + ("000" + n).slice(-4); n++; } while (quotes.some(function (x) { return x.number === num; }));
-    store(KEY.counter, n - 1);
+    do { num = pre + ini + "-" + yymm + "-" + ("000" + n).slice(-4); n++; } while (quotes.some(function (x) { return x.number === num; }));
+    store(ck, n - 1);
     return num;
   }
   function saveQuote(silent) {
     var now = new Date().toISOString();
-    if (!Q.number) { Q.number = nextNumber(); Q.createdAt = now; }
+    if (!Q.number) { Q.number = nextNumber(Q.type); Q.createdAt = now; }
     Q.updatedAt = now;
     var k = compute(Q);
     var rec = clone(Q); rec.total = k.total;
@@ -833,24 +1064,24 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       return;
     }
     newArmed = false; $("newQuote").textContent = "New quote";
-    Q = blankQuote(); dirty = false; persistDraft(); fillInputs(); render(); hideEmailBox(); setStatus("");
+    Q = blankQuote(Q.type); dirty = false; persistDraft(); fillInputs(); render(); hideEmailBox(); setStatus("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  $("loadExample").addEventListener("click", function () { Q = exampleQuote(); dirty = true; persistDraft(); fillInputs(); render(); toast("Example loaded. Change any field to see the totals update."); });
+  $("loadExample").addEventListener("click", function () { Q = exampleQuote(Q.type); dirty = true; persistDraft(); fillInputs(); render(); toast("Example loaded. Change any field to see the totals update."); });
 
   // ---------- saved quotes dialog ----------
   var delArmed = null;
   function renderSaved() {
     var q = $("savedSearch").value.trim().toLowerCase();
     var list = quotes.slice().sort(function (a, b) { return (b.updatedAt || "").localeCompare(a.updatedAt || ""); })
-      .filter(function (x) { return !q || [x.number, x.customer.name, x.customer.company, x.customer.site].join(" ").toLowerCase().indexOf(q) >= 0; });
+      .filter(function (x) { return !q || [x.number, x.type === "sale" ? "sale sales" : "rental", x.customer.name, x.customer.company, x.customer.site].join(" ").toLowerCase().indexOf(q) >= 0; });
     $("savedDirty").hidden = !(dirty && !isEmpty());
     if (!quotes.length) { $("savedList").innerHTML = '<div class="empty"><b>No saved quotes yet</b>Quotes you save appear here, in this browser, so you can reopen, copy or update them.</div>'; return; }
     if (!list.length) { $("savedList").innerHTML = '<div class="empty"><b>No matches</b>Try a quote number, customer or company.</div>'; return; }
     $("savedList").innerHTML = list.map(function (x) {
       var who = x.customer.company || x.customer.name || "No customer name";
       var meta = [x.number, x.customer.company && x.customer.name ? x.customer.name : "", x.customer.site, "Updated " + (x.updatedAt ? new Date(x.updatedAt).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) : "")].filter(Boolean).join(" · ");
-      return '<div class="saved-item"><div class="who"><b>' + esc(who) + '</b> <span class="tot">' + esc(money(x.total || 0)) + '</span><div class="meta">' + esc(meta) + '</div></div>' +
+      return '<div class="saved-item"><div class="who"><b>' + esc(who) + '</b> ' + (x.type === "sale" ? '<span class="pill pill-red">Sale</span>' : '<span class="pill pill-ink">Rental</span>') + ' <span class="tot">' + esc(money(x.total || 0)) + '</span><div class="meta">' + esc(meta) + '</div></div>' +
         '<div class="acts"><button class="btn btn-black btn-sm" data-open="' + esc(x.id) + '">Open</button>' +
         '<button class="btn btn-outline btn-sm" data-dup="' + esc(x.id) + '">Copy as new</button>' +
         '<button class="btn btn-ghost btn-sm" data-del="' + esc(x.id) + '">' + (delArmed === x.id ? "Confirm delete" : "Delete") + '</button></div></div>';
@@ -864,10 +1095,10 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     var id = b.getAttribute("data-open") || b.getAttribute("data-dup") || b.getAttribute("data-del");
     var rec = quotes.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
     if (b.hasAttribute("data-open")) {
-      Q = clone(rec); delete Q.total; dirty = false; persistDraft(); fillInputs(); render(); hideEmailBox();
+      Q = normalize(clone(rec)); delete Q.total; dirty = false; persistDraft(); fillInputs(); render(); hideEmailBox();
       $("savedDlg").close(); toast("Opened " + rec.number);
     } else if (b.hasAttribute("data-dup")) {
-      Q = clone(rec); delete Q.total; Q.id = uid(); Q.number = ""; Q.createdAt = null; Q.updatedAt = null;
+      Q = normalize(clone(rec)); delete Q.total; Q.id = uid(); Q.number = ""; Q.createdAt = null; Q.updatedAt = null;
       Q.quoteDate = today(); Q.validUntil = addDays(Q.quoteDate, 30); Q.validAuto = true;
       dirty = true; persistDraft(); fillInputs(); render(); hideEmailBox();
       $("savedDlg").close(); toast("Copied " + rec.number + " into a new quote. Save it to give it a number.");
@@ -901,7 +1132,51 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
     h += '<tr class="sub"><td colspan="3" class="r">' + esc(title.split(":")[0]) + ' total</td><td class="r">' + esc(money(sub)) + '</td></tr>';
     return h;
   }
+  function termsPage(r) {
+    return '<div class="qd"><div class="qd-sheet"><div class="qd-terms"><h2>Fence rental agreement: terms and conditions</h2><ol>' + TERMS.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ol>' +
+      '<div class="qd-sign avoid"><div>Customer signature</div><div>Customer name</div><div>Date</div></div></div>' +
+      '<div class="qd-foot avoid"><span><b>Battlefield Equipment Rentals</b> · BattlefieldEquipment.ca</span><span>' + esc([r.name, r.mobile || r.phone, r.email].filter(Boolean).join(" · ")) + '</span></div>' +
+      '</div></div>';
+  }
+  function saleRows(lines, title, sub, noQty) {
+    var used = lines.filter(function (l) { return l.custom ? l.used : (l.amt > 0 || l.qty > 0); });
+    var h = '<tr class="part"><td colspan="4">' + esc(title) + '</td></tr>';
+    if (!used.length) h += '<tr class="none"><td colspan="4">Not included</td></tr>';
+    used.forEach(function (l) {
+      var qty = noQty ? "" : int(l.qty) + (l.unit ? " " + l.unit : "");
+      var rate = noQty ? l.rateText : money(l.rate) + " each";
+      h += '<tr class="avoid"><td class="it">' + esc(l.name || "Additional item") + '</td><td class="rt">' + esc(rate) + '</td><td class="r q">' + esc(qty) + '</td><td class="r">' + esc(money(l.amt)) + '</td></tr>';
+    });
+    h += '<tr class="sub"><td colspan="3" class="r">' + esc(title.split(":")[0]) + ' total</td><td class="r">' + esc(money(sub)) + '</td></tr>';
+    return h;
+  }
+  function buildSaleDoc() {
+    var k = compute(Q), r = rep || {}, c = Q.customer;
+    var repLines = [r.title, r.branch ? r.branch + " branch" : ""].filter(Boolean).join(", ");
+    var contact = [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" · ");
+    var custLines = [c.company && c.name ? c.company : "", c.site, c.phone ? "Phone " + c.phone : "", c.email].filter(Boolean);
+    return '<div class="qd"><div class="qd-sheet">' +
+      '<div class="qd-top"><img class="qd-logo" src="' + LOGO_PNG + '" alt="Battlefield Equipment Rentals"><div class="qd-title"><h1>Temporary Fencing<br>Sales Quotation</h1>' +
+      '<div>Quote <b>' + esc(Q.number || "DRAFT") + '</b> · ' + esc(longDate(Q.quoteDate)) + '</div></div></div>' +
+      '<div class="qd-parties"><div class="qd-party"><div class="qd-k">Prepared for</div><div class="nm">' + esc(c.name || c.company || "Customer") + '</div>' +
+      custLines.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + '</div>' +
+      '<div class="qd-party"><div class="qd-k">Your Battlefield contact</div><div class="nm">' + esc(r.name || "Battlefield Equipment Rentals") + '</div>' +
+      (repLines ? "<div>" + esc(repLines) + "</div>" : "") + (contact ? "<div>" + esc(contact) + "</div>" : "") + (r.email ? "<div>" + esc(r.email) + "</div>" : "") + '<div>BattlefieldEquipment.ca</div></div></div>' +
+      '<div class="qd-facts" style="grid-template-columns:1.6fr 1fr 1fr 1fr"><div>Jobsite<b>' + esc(c.site || "To be confirmed") + '</b></div><div>Est. delivery<b>' + esc(Q.deliveryDate ? longDate(Q.deliveryDate) : "To be confirmed") + '</b></div><div>Fence panels<b>' + esc(int(k.panels)) + '</b></div><div>Valid until<b>' + esc(longDate(Q.validUntil) || "30 days") + '</b></div></div>' +
+      '<table><colgroup><col style="width:44%"><col style="width:22%"><col style="width:19%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Unit price</th><th class="r">Quantity</th><th class="r">Amount</th></tr></thead><tbody>' +
+      saleRows(k.A.concat(k.custom), "Part A: Fence sales", k.subA) +
+      saleRows(k.B, "Part B: Delivery", k.subB, true) +
+      '</tbody></table>' +
+      '<div class="qd-totals avoid"><div class="qd-notes"><p><b>Delivery is drop off only.</b> Set up is not included.</p></div>' +
+      '<div class="qd-box"><div class="r"><span>Total Part A</span><b>' + esc(money(k.subA)) + '</b></div><div class="r"><span>Total Part B</span><b>' + esc(money(k.subB)) + '</b></div>' +
+      '<div class="grand"><span>Total estimated cost*</span><span>' + esc(money(k.total)) + '</span></div><div class="panels"><span>Total fence panels</span><b>' + esc(int(k.panels)) + '</b></div></div></div>' +
+      '<div class="qd-disc avoid">*THIS IS NOT AN INVOICE · ALL APPLICABLE TAXES ARE EXTRA · ALL PRICES ARE NET · NO FURTHER DISCOUNTS</div>' +
+      '<div class="qd-valid">This quotation is valid until <b>' + esc(longDate(Q.validUntil) || "30 days from the quote date") + '</b>.</div>' +
+      (Q.notes ? '<div class="qd-cnotes avoid"><b>Notes</b>\n' + esc(Q.notes) + '</div>' : "") +
+      '</div></div>' + termsPage(r);
+  }
   function buildDoc() {
+    if (Q.type === "sale") return buildSaleDoc();
     var k = compute(Q), r = rep || {}, c = Q.customer;
     var repLines = [r.title, r.branch ? r.branch + " branch" : ""].filter(Boolean).join(", ");
     var contact = [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" · ");
@@ -943,7 +1218,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
   if (window.claude && typeof window.claude.use === "function") {
     window.claude.use("downloads").then(function (d) { downloads = d; }).catch(function () { downloads = null; });
   }
-  function fileName() { return ("Battlefield Fence Quote " + (Q.number || "Draft") + (Q.customer.company || Q.customer.name ? " - " + (Q.customer.company || Q.customer.name) : "")).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".pdf"; }
+  function fileName() { return ("Battlefield Fence " + (Q.type === "sale" ? "Sales " : "") + "Quote " + (Q.number || "Draft") + (Q.customer.company || Q.customer.name ? " - " + (Q.customer.company || Q.customer.name) : "")).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".pdf"; }
   var busy = false;
   // Letter page, 0.45in side/top margins, 0.5in bottom. The quote sheet is laid out 728px wide
   // and every captured image is placed at exactly the printable width, so nothing can run off the right edge.
@@ -1036,6 +1311,7 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 
   // ---------- email ----------
   function emailParts(k) {
+    if (Q.type === "sale") return saleEmailParts(k);
     var r = rep || {}, c = Q.customer;
     var subject = "Temporary fence rental quote " + (Q.number || "") + (c.company ? " - " + c.company : (c.site ? " - " + c.site : ""));
     var first = (c.name || "").split(/\s+/)[0];
@@ -1058,6 +1334,30 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
       r.email || "",
       "BattlefieldEquipment.ca"
     ].filter(function (l, i, a) { return !(l === "" && i > 9 && a[i - 1] === ""); }).join("\n").replace(/\n{3,}/g, "\n\n");
+    return { to: c.email || "", subject: subject, body: body };
+  }
+  function signature(r) {
+    return [r.name || "", [r.title, "Battlefield Equipment Rentals"].filter(Boolean).join(", "), r.branch || "",
+      [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" | "), r.email || "", "BattlefieldEquipment.ca"];
+  }
+  function saleEmailParts(k) {
+    var r = rep || {}, c = Q.customer;
+    var subject = "Temporary fence sales quote " + (Q.number || "") + (c.company ? " - " + c.company : (c.site ? " - " + c.site : ""));
+    var first = (c.name || "").split(/\s+/)[0];
+    var body = [
+      "Hi" + (first ? " " + first : "") + ",",
+      "",
+      "Thanks for the opportunity to quote your temporary fencing purchase" + (c.site ? " for " + c.site : "") + ". Your quote " + (Q.number || "") + " is attached.",
+      "",
+      "Total estimated cost: " + money(k.total) + " (taxes extra)",
+      "Fence and accessories: " + money(k.subA) + (k.panels ? " (" + int(k.panels) + " panels)" : ""),
+      k.subB ? "Delivery (drop off only): " + money(k.subB) : null,
+      Q.deliveryDate ? "Estimated delivery: " + longDate(Q.deliveryDate) : null,
+      "This quote is valid until " + (longDate(Q.validUntil) || "30 days from today") + ".",
+      "",
+      "Let me know if you have any questions or you're ready to order.",
+      ""
+    ].concat(signature(r).filter(Boolean)).filter(function (l) { return l !== null; }).join("\n").replace(/\n{3,}/g, "\n\n");
     return { to: c.email || "", subject: subject, body: body };
   }
   function updateEmailLink(k) {
