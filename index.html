@@ -356,7 +356,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
           <div class="field"><label for="q_delivery">Est. delivery date</label><input class="inp" id="q_delivery" data-k="deliveryDate" type="date"></div>
           <div class="field"><label for="q_valid">Valid until</label><input class="inp" id="q_valid" data-k="validUntil" type="date"><span class="hint" id="validHint">30 days from the quote date</span></div>
           <div class="field rental-only"><label for="q_periods">Rental term</label>
-            <div class="qty" style="display:flex;gap:8px;align-items:center"><input class="inp num" id="q_periods" data-k="periods" data-num="1" type="number" min="1" step="1" inputmode="numeric" style="text-align:right;max-width:90px"><span class="hint" style="font-size:13px">× 4-week periods</span></div>
+            <div class="qty" style="display:flex;gap:8px;align-items:center"><input class="inp num" id="q_periods" data-k="periods" data-num="1" type="number" min="1" step="1" inputmode="numeric" style="text-align:right;max-width:90px"><span class="hint" style="font-size:13px">× 28-day periods</span></div>
             <span class="hint">Applies to every monthly charge</span>
           </div>
         </div>
@@ -677,9 +677,9 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     var totalLF = lf4 + lf6 + lf8;
     var panels = Math.ceil(totalLF / R.panelWidth);
     var A = [
-      { key: "lf4", name: "4' H × 10' W fence panels", rate: R.a4, qty: lf4, unit: "LF", periods: p, amt: lf4 * R.a4 * p, rateText: money(R.a4) + " per linear ft per 4 weeks" },
-      { key: "lf6", name: "6' H × 10' W fence panels", rate: R.a6, qty: lf6, unit: "LF", periods: p, amt: lf6 * R.a6 * p, rateText: money(R.a6) + " per linear ft per 4 weeks" },
-      { key: "lf8", name: "8' H × 10' W fence panels", rate: R.a8, qty: lf8, unit: "LF", periods: p, amt: lf8 * R.a8 * p, rateText: money(R.a8) + " per linear ft per 4 weeks" }
+      { key: "lf4", name: "4' H × 10' W fence panels", rate: R.a4, qty: lf4, unit: "LF", periods: p, amt: lf4 * R.a4 * p, rateText: money(R.a4) + " per linear ft per 28 days" },
+      { key: "lf6", name: "6' H × 10' W fence panels", rate: R.a6, qty: lf6, unit: "LF", periods: p, amt: lf6 * R.a6 * p, rateText: money(R.a6) + " per linear ft per 28 days" },
+      { key: "lf8", name: "8' H × 10' W fence panels", rate: R.a8, qty: lf8, unit: "LF", periods: p, amt: lf8 * R.a8 * p, rateText: money(R.a8) + " per linear ft per 28 days" }
     ];
     var subA = A.reduce(function (s, l) { return s + l.amt; }, 0);
 
@@ -717,12 +717,12 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     C.push({ key: "sandbags", group: "screen", name: "Sandbags", qty: sand, unit: "bags", amt: sand * R.sandbag, rateText: money(R.sandbag) + " per sandbag (sale)" + (sandReq ? " · 1 per screened panel required" : "") });
     var ci = Math.round(n0(c.clampsInstalled)), cr = Math.round(n0(c.clampsRental)), br = Math.round(n0(c.braces)), bs = Math.round(n0(c.braceSetup)), bt = Math.round(n0(c.braceTakedown)), g = Math.round(n0(c.gates)), fb = Math.round(n0(c.flexbases));
     C.push({ key: "clampsInstalled", group: "cb", name: "Safety clamps installed", qty: ci, unit: "clamps", amt: ci * R.clampInstall, rateText: money(R.clampInstall) + " per clamp installed" });
-    C.push({ key: "clampsRental", group: "cb", name: "Safety clamp rental", qty: cr, unit: "clamps", periods: p, amt: cr * R.clampRent * p, rateText: money(R.clampRent) + " per clamp per 4 weeks" });
-    C.push({ key: "braces", group: "cb", name: "Wind brace rental", qty: br, unit: "braces", periods: p, amt: br * R.brace * p, rateText: money(R.brace) + " per brace per 4 weeks" });
+    C.push({ key: "clampsRental", group: "cb", name: "Safety clamp rental", qty: cr, unit: "clamps", periods: p, amt: cr * R.clampRent * p, rateText: money(R.clampRent) + " per clamp per 28 days" });
+    C.push({ key: "braces", group: "cb", name: "Wind brace rental", qty: br, unit: "braces", periods: p, amt: br * R.brace * p, rateText: money(R.brace) + " per brace per 28 days" });
     C.push({ key: "braceSetup", group: "cb", name: "Wind brace set up", qty: bs, unit: "braces", amt: bs * R.braceSetup, rateText: money(R.braceSetup) + " per brace set up" });
     C.push({ key: "braceTakedown", group: "cb", name: "Wind brace take down", qty: bt, unit: "braces", amt: bt * R.braceTakedown, rateText: money(R.braceTakedown) + " per brace take down" });
     C.push({ key: "gates", group: "co", name: "Gates", qty: g, unit: "gates", amt: g * R.gate, rateText: money(R.gate) + " per gate" });
-    C.push({ key: "flexbases", group: "co", name: "Flexbase rental", qty: fb, unit: "flexbases", periods: p, amt: fb * R.flexbase * p, rateText: money(R.flexbase) + " per flexbase per 4 weeks" });
+    C.push({ key: "flexbases", group: "co", name: "Flexbase rental", qty: fb, unit: "flexbases", periods: p, amt: fb * R.flexbase * p, rateText: money(R.flexbase) + " per flexbase per 28 days" });
     var DIT = "delivery, install, setup & takedown";
     [["echo", "Echo Barrier"], ["jersey", "Jersey Barrier"], ["mini", "Mini Jersey Barrier"]].forEach(function (b) {
       var ins = Math.round(n0(c[b[0] + "Install"])), rent = Math.round(n0(c[b[0] + "Rent"]));
@@ -867,7 +867,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     $("s_mode").disabled = none; $("s_lf").disabled = none;
     $("s_lfHint").textContent = none ? "Choose a screen to add it" : (Q.c.screenMode === "supply" ? "Sold in 150' rolls, rounded up" : "Installed on " + k.screenPanels + " panels");
     // Part A note
-    $("panelNote").innerHTML = k.totalLF ? "<b>" + esc(int(k.totalLF)) + " linear ft</b> of fence = <b>" + esc(int(k.panels)) + " panels</b> (10' each) for " + k.periods + " × 4-week " + (k.periods === 1 ? "period" : "periods") + "." : "Enter linear feet for each fence height you need.";
+    $("panelNote").innerHTML = k.totalLF ? "<b>" + esc(int(k.totalLF)) + " linear ft</b> of fence = <b>" + esc(int(k.panels)) + " panels</b> (10' each) for " + k.periods + " × 28-day " + (k.periods === 1 ? "period" : "periods") + "." : "Enter linear feet for each fence height you need.";
     // valid hint
     $("validHint").textContent = Q.validAuto ? "30 days from the quote date" : "Set by you";
     // subtotals
@@ -1188,13 +1188,13 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
       custLines.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + '</div>' +
       '<div class="qd-party"><div class="qd-k">Your Battlefield contact</div><div class="nm">' + esc(r.name || "Battlefield Equipment Rentals") + '</div>' +
       (repLines ? "<div>" + esc(repLines) + "</div>" : "") + (contact ? "<div>" + esc(contact) + "</div>" : "") + (r.email ? "<div>" + esc(r.email) + "</div>" : "") + '<div>BattlefieldEquipment.ca</div></div></div>' +
-      '<div class="qd-facts"><div>Jobsite<b>' + esc(c.site || "To be confirmed") + '</b></div><div>Est. delivery<b>' + esc(Q.deliveryDate ? longDate(Q.deliveryDate) : "To be confirmed") + '</b></div><div>Rental term<b>' + esc(k.periods + " × 4 weeks") + '</b></div><div>Fence<b>' + esc(int(k.totalLF) + " LF · " + int(k.panels) + " panels") + '</b></div><div>Valid until<b>' + esc(longDate(Q.validUntil) || "30 days") + '</b></div></div>' +
+      '<div class="qd-facts"><div>Jobsite<b>' + esc(c.site || "To be confirmed") + '</b></div><div>Est. delivery<b>' + esc(Q.deliveryDate ? longDate(Q.deliveryDate) : "To be confirmed") + '</b></div><div>Rental term<b>' + esc(k.periods + " × 28 days") + '</b></div><div>Fence<b>' + esc(int(k.totalLF) + " LF · " + int(k.panels) + " panels") + '</b></div><div>Valid until<b>' + esc(longDate(Q.validUntil) || "30 days") + '</b></div></div>' +
       '<table><colgroup><col style="width:36%"><col style="width:30%"><col style="width:19%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Rate</th><th class="r">Quantity</th><th class="r">Amount</th></tr></thead><tbody>' +
       docRows(k.A, "Part A: Monthly fence rental charge", "Temporary fencing comes with all bases, clips, gates and castors necessary, as per customer request.", k.subA) +
       docRows(k.B, "Part B: Set up & take down / drop off & pick up", "The set up & take down or drop off & pick up charge rounds up to $500 when under $500. Additional trips to your site are subject to a minimum mobilization fee of $250 (one-way).", k.subB) +
       docRows(k.C, "Part C: Add-ons (sale & rent)", k.sandReq ? "When Battlefield sets up privacy screening, a sandbag must be purchased for every screened panel." : "", k.subC) +
       '</tbody></table>' +
-      '<div class="qd-totals avoid"><div class="qd-notes"><p><b>Rates per 4-week period</b> apply to fence, clamp, brace and flexbase rentals. Barrier rentals are billed monthly, one month per 4-week period.</p><p>Replacement cost if lost or damaged beyond repair: fence panel $250.00, top clip $24.00, base $45.00.</p></div>' +
+      '<div class="qd-totals avoid"><div class="qd-notes"><p><b>Rates per 28-day period</b> apply to fence, clamp, brace and flexbase rentals. Barrier rentals are billed monthly, one month per 28-day period.</p><p>Replacement cost if lost or damaged beyond repair: fence panel $250.00, top clip $24.00, base $45.00.</p></div>' +
       '<div class="qd-box"><div class="r"><span>Total Part A</span><b>' + esc(money(k.subA)) + '</b></div><div class="r"><span>Total Part B</span><b>' + esc(money(k.subB)) + '</b></div><div class="r"><span>Total Part C</span><b>' + esc(money(k.subC)) + '</b></div>' +
       '<div class="grand"><span>Total estimated cost*</span><span>' + esc(money(k.total)) + '</span></div><div class="panels"><span>Total fence panels</span><b>' + esc(int(k.panels)) + '</b></div></div></div>' +
       '<div class="qd-disc avoid">*THIS IS NOT AN INVOICE · ALL APPLICABLE TAXES ARE EXTRA · ALL PRICES ARE NET · NO FURTHER DISCOUNTS</div>' +
@@ -1321,7 +1321,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
       "Thanks for the opportunity to quote your temporary fencing" + (c.site ? " at " + c.site : "") + ". Your quote " + (Q.number || "") + " is attached.",
       "",
       "Total estimated cost: " + money(k.total) + " (taxes extra)",
-      "Fence: " + int(k.totalLF) + " linear ft (" + int(k.panels) + " panels) for " + k.periods + " x 4-week " + (k.periods === 1 ? "period" : "periods"),
+      "Fence: " + int(k.totalLF) + " linear ft (" + int(k.panels) + " panels) for " + k.periods + " x 28-day " + (k.periods === 1 ? "period" : "periods"),
       Q.deliveryDate ? "Estimated delivery: " + longDate(Q.deliveryDate) : "",
       "This quote is valid until " + (longDate(Q.validUntil) || "30 days from today") + ".",
       "",
