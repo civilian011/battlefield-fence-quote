@@ -16,3 +16,7 @@ Open the live app at https://davidwhite.app/battlefield-fence-quote/ (sign in wi
 Saved quotes and contact info live only in the browser you use. They do not sync between computers.
 
 To change rates or terms, edit the `R`, `SALE_ITEMS` and `TERMS` values near the top of the script in `index.html`.
+
+## Sign-in
+
+`src/worker.js` runs in front of the page: people enter their @toromont.com email, get a 6-digit code from `cards@davidwhite.app`, and stay signed in for 30 days. Codes expire after 10 minutes, work once and lock after 5 wrong tries. Codes and sessions are stored in the `davidwhite-auth` D1 database; settings are in `wrangler.jsonc`. This replaced Cloudflare Access (Zero Trust) in December 2026.
