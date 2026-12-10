@@ -302,6 +302,18 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
   .cline .amt, .cline-head span:nth-child(4) { display: none; }
 }
 .pill-ink { background: var(--surface-2); color: var(--ink-strong); }
+/* English / French toggle */
+.lang-toggle { display: inline-grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); height: 32px; }
+.lang-toggle button { min-width: 40px; padding: 0 10px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-body); font-weight: 700; font-size: 12px; letter-spacing: .08em; color: var(--ink-strong); }
+.lang-toggle button + button { border-left: 2px solid var(--ink-strong); }
+.lang-toggle button:hover { background: var(--surface-2); }
+.lang-toggle button[aria-pressed="true"] { background: var(--ink-strong); color: var(--surface); }
+/* French puts the dollar sign after the amount */
+:root:lang(fr) .money-in::before { content: none; }
+:root:lang(fr) .money-in::after { content: "$"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+:root:lang(fr) .money-in .inp { padding-left: 12px; padding-right: 22px; }
+/* French labels run longer: give the jobsite and fence facts a little more room on the quote */
+:root:lang(fr) .qd .qd-facts { grid-template-columns: 1.5fr 1fr .85fr 1.25fr .95fr; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -313,6 +325,10 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
       <h1 id="appTitle">Temporary Fence Rental Quote</h1>
     </div>
     <div class="top-actions">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" id="langEn" lang="en" aria-label="English" aria-pressed="true">EN</button>
+        <button type="button" id="langFr" lang="fr" aria-label="Français" aria-pressed="false">FR</button>
+      </div>
       <button class="rep-chip" id="repChip" type="button" aria-label="Edit your contact info">
         <span class="rep-avatar" id="repAvatar">?</span>
         <span><span class="rep-name" id="repChipName" style="display:block">Add your contact info</span><span class="rep-sub" id="repChipSub" style="display:block">Saved in this browser</span></span>
@@ -556,7 +572,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     };
     img.src = LOGO;
   })();
-  var KEY = { rep: "bfr.fenceQuote.rep", quotes: "bfr.fenceQuote.quotes", counter: "bfr.fenceQuote.counter", counterSale: "bfr.fenceQuote.counterSale", draft: "bfr.fenceQuote.draft" };
+  var KEY = { rep: "bfr.fenceQuote.rep", quotes: "bfr.fenceQuote.quotes", counter: "bfr.fenceQuote.counter", counterSale: "bfr.fenceQuote.counterSale", draft: "bfr.fenceQuote.draft", lang: "bfr.fenceQuote.lang" };
 
   // Fixed rates from the Temporary Fencing Rental Quotation. Reps cannot change these.
   var R = {
@@ -584,17 +600,375 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
   function load(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
+  // ---------- language (English / Canadian French) ----------
+  // English is written in place throughout; t() swaps in the French from FR (bottom of the script).
+  // Opens in English the first time, then remembers the rep's last choice in this browser.
+  var lang = (function () {
+    var v = load(KEY.lang, null);
+    if (v === "en" || v === "fr") return v;
+    var m = /(?:^|;\s*)lang=(en|fr)(?:;|$)/.exec(document.cookie || ""); // choice made on the sign-in page
+    return m ? m[1] : "en";
+  })();
+  function t(str, v) {
+    var o = lang === "fr" && Object.prototype.hasOwnProperty.call(FR, str) ? FR[str] : str;
+    if (v) o = o.replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; });
+    return o;
+  }
+  // French treats 0 and 1 as singular.
+  function pl(n, one, many) { return (lang === "fr" ? n < 2 : n === 1) ? t(one) : t(many); }
+  function loc() { return lang === "fr" ? "fr-CA" : "en-CA"; }
+  // Canadian French. Keys are the English text exactly as written in this file; {x} are filled in by t().
+  // Anything missing here simply shows in English.
+  var FR = {
+    // brand & titles
+    "Battlefield Equipment Rentals": "Location d’équipement Battlefield",
+    "Temporary Fence Rental Quote": "Soumission – location de clôtures temporaires",
+    "Temporary Fence Sales Quote": "Soumission – vente de clôtures temporaires",
+    "Fence Rental Quote Builder": "Outil de soumission – location de clôtures",
+    "Fence Sales Quote Builder": "Outil de soumission – vente de clôtures",
+    "Language": "Langue",
+    // header & mode
+    "Edit your contact info": "Modifier vos coordonnées",
+    "Add your contact info": "Ajoutez vos coordonnées",
+    "Saved in this browser": "Enregistrées dans ce navigateur",
+    "Edit contact info": "Modifier les coordonnées",
+    "Saved quotes": "Soumissions enregistrées",
+    "New quote": "Nouvelle soumission",
+    "Discard changes?": "Abandonner les modifications?",
+    "Quote type": "Type de soumission",
+    "Rental Quote": "Soumission de location",
+    "Sales Quote": "Soumission de vente",
+    // banners
+    "Set up your contact info once.": "Entrez vos coordonnées une seule fois.",
+    "Your name, phone and email go on every quote and email. They're saved in this browser, so you only enter them the first time.": "Votre nom, votre téléphone et votre courriel figurent sur chaque soumission et chaque courriel. Ils sont enregistrés dans ce navigateur : vous ne les entrez que la première fois.",
+    "Add my info": "Ajouter mes coordonnées",
+    "<strong>New quote.</strong> Fill in the customer and footage below, or load an example to see how the totals work.": "<strong>Nouvelle soumission.</strong> Remplissez les renseignements du client et le métrage ci-dessous, ou chargez un exemple pour voir comment les totaux sont calculés.",
+    "<strong>New sales quote.</strong> Fill in the customer and the items they're buying, or load an example to see how the totals work.": "<strong>Nouvelle soumission de vente.</strong> Remplissez les renseignements du client et les articles achetés, ou chargez un exemple pour voir comment les totaux sont calculés.",
+    "Load example": "Charger un exemple",
+    "Example loaded. Change any field to see the totals update.": "Exemple chargé. Modifiez un champ pour voir les totaux se mettre à jour.",
+    "Walk-through gate (sample)": "Porte piétonne (exemple)",
+    // customer & jobsite
+    "Customer & jobsite": "Client et chantier",
+    "Appears at the top of the quote": "Figure en haut de la soumission",
+    "Customer name": "Nom du client",
+    "Company": "Entreprise",
+    "Phone": "Téléphone",
+    "Email": "Courriel",
+    "Jobsite location": "Emplacement du chantier",
+    "Street address, city": "Adresse, ville",
+    "Quote date": "Date de la soumission",
+    "Est. delivery date": "Date de livraison prévue",
+    "Valid until": "Valide jusqu’au",
+    "30 days from the quote date": "30 jours après la date de la soumission",
+    "Set by you": "Date choisie par vous",
+    "Rental term": "Durée de location",
+    "× 28-day periods": "× périodes de 28 jours",
+    "Applies to every monthly charge": "S’applique à tous les frais mensuels",
+    // Part A rental
+    "Part A": "Partie A",
+    "Part B": "Partie B",
+    "Part C": "Partie C",
+    "Monthly fence rental": "Location mensuelle de clôtures",
+    "Temporary fencing comes with all bases, clips, gates and castors necessary, as per customer request. Panels are 10' wide.": "Les clôtures temporaires sont fournies avec toutes les bases, attaches, portes et roulettes nécessaires, selon la demande du client. Les panneaux mesurent 10 pi de largeur.",
+    "{h}' H × 10' W fence panels": "Panneaux de clôture de {h} pi (H) × 10 pi (L)",
+    "{p} per linear ft per 28 days": "{p} par pied linéaire par 28 jours",
+    "LF": "pi lin.",
+    "period": "période",
+    "periods": "périodes",
+    "<b>{lf} linear ft</b> of fence = <b>{p} panels</b> (10' each) for {n} × 28-day {periods}.": "<b>{lf} pieds linéaires</b> de clôture = <b>{p} panneaux</b> (10 pi chacun) pour {n} × {periods} de 28 jours.",
+    "Enter linear feet for each fence height you need.": "Entrez les pieds linéaires pour chaque hauteur de clôture requise.",
+    // Part B rental
+    "Delivery & installation": "Livraison et installation",
+    "Delivery service": "Service de livraison",
+    "Set up & take down": "Installation et démontage",
+    "$2.00 per linear foot. Drop off & pick up included.": "2,00 $ par pied linéaire. Livraison et cueillette incluses.",
+    "Drop off & pick up only": "Livraison et cueillette seulement",
+    "$1.17 per linear foot. No set up or take down.": "1,17 $ par pied linéaire. Sans installation ni démontage.",
+    "Use the total fence footage from Part A": "Utiliser le métrage total de clôture de la partie A",
+    "$500 minimum:": "Minimum de 500 $ :",
+    "the service charge rounds up to $500 when it comes in under that.": "les frais de service sont arrondis à 500 $ lorsqu’ils sont inférieurs à ce montant.",
+    "Additional trips": "Les déplacements supplémentaires",
+    "to the site carry a minimum mobilization fee of $250 (one-way).": "au chantier entraînent des frais de mobilisation minimums de 250 $ (aller simple).",
+    "Set up & take down (drop off & pick up included)": "Installation et démontage, transport inclus",
+    "{p} per linear ft": "{p} par pied linéaire",
+    "$500 minimum applied": "minimum de 500 $ appliqué",
+    "Weekend fee": "Frais de fin de semaine",
+    "weekend": "fin de semaine",
+    "weekends": "fins de semaine",
+    "{p} per weekend": "{p} par fin de semaine",
+    "Holiday fee": "Frais de jour férié",
+    "holiday": "jour férié",
+    "holidays": "jours fériés",
+    "{p} per holiday": "{p} par jour férié",
+    "Minimum applied": "Minimum appliqué",
+    "{lf} LF × {r} = {raw}, rounded up to {min}": "{lf} pi lin. × {r} = {raw}, arrondi à {min}",
+    // Part C rental
+    "Add-ons (sale & rent)": "Options (vente et location)",
+    "Privacy screening": "Toile brise-vue",
+    "Screen": "Toile",
+    "No privacy screen": "Aucune toile brise-vue",
+    "6' unbranded": "6 pi sans logo",
+    "8' unbranded": "8 pi sans logo",
+    "Supply": "Fourniture",
+    "Supply only (sold per 150' roll)": "Fourniture seulement (vendue par rouleau de 150 pi)",
+    "Supply & set up (per linear ft)": "Fourniture et installation (par pied linéaire)",
+    "Linear feet of screen": "Pieds linéaires de toile",
+    "Choose a screen to add it": "Choisissez une toile pour l’ajouter",
+    "Sold in 150' rolls, rounded up": "Vendue en rouleaux de 150 pi, arrondie au rouleau supérieur",
+    "Installed on {n} panels": "Installée sur {n} panneaux",
+    "{h}' unbranded privacy screen, supply only (150' × {h}' rolls)": "Toile brise-vue sans logo de {h} pi, fourniture seulement (rouleaux de 150 pi × {h} pi)",
+    "{h}' unbranded privacy screen, supply & set up": "Toile brise-vue {h} pi sans logo, fournie et installée",
+    "roll": "rouleau",
+    "rolls": "rouleaux",
+    "{p} per roll": "{p} par rouleau",
+    "{lf} LF needs {n} {rolls}": "{lf} pi lin. nécessitent {n} {rolls}",
+    "Sandbags": "Sacs de sable",
+    "bags": "sacs",
+    "{p} per sandbag (sale)": "{p} par sac (vente)",
+    "1 per screened panel required": "1 requis par panneau couvert",
+    "Raised to {n}": "Augmenté à {n}",
+    "When we set up screening, every screened panel needs a sandbag.": "Lorsque nous installons la toile, chaque panneau couvert exige un sac de sable.",
+    "{lf} LF of screen = {p} panels, so at least {n} sandbags.": "{lf} pi lin. de toile = {p} panneaux, donc au moins {n} sacs de sable.",
+    "Safety clamps & wind braces": "Pinces de sécurité et supports anti-vent",
+    "Safety clamps installed": "Pinces de sécurité installées",
+    "clamps": "pinces",
+    "{p} per clamp installed": "{p} par pince installée",
+    "Safety clamp rental": "Location de pinces de sécurité",
+    "{p} per clamp per 28 days": "{p} par pince par 28 jours",
+    "Wind brace rental": "Location de supports anti-vent",
+    "braces": "supports",
+    "{p} per brace per 28 days": "{p} par support par 28 jours",
+    "Wind brace set up": "Installation de supports anti-vent",
+    "{p} per brace set up": "{p} par support installé",
+    "Wind brace take down": "Démontage de supports anti-vent",
+    "{p} per brace take down": "{p} par support démonté",
+    "Other add-ons": "Autres options",
+    "Gates": "Portes",
+    "gates": "portes",
+    "{p} per gate": "{p} par porte",
+    "Flexbase rental": "Location de bases Flexbase",
+    "flexbases": "bases",
+    "bases": "bases",
+    "{p} per flexbase per 28 days": "{p} par base Flexbase par 28 jours",
+    "Echo Barrier": "Echo Barrier",
+    "Jersey Barrier": "Glissière Jersey",
+    "Mini Jersey Barrier": "Mini glissière Jersey",
+    "{b} delivery, install, setup & takedown": "{b} – livraison, installation, montage et démontage",
+    "{b} purchase": "{b} – achat",
+    "{b} rental": "{b} – location",
+    "barriers": "unités",
+    "{p} per barrier": "{p} par unité",
+    "{p} each (sale)": "{p} chacune (vente)",
+    "{p} per barrier per month": "{p} par unité par mois",
+    // short units beside the quantity boxes
+    "wknd": "f. sem.",
+    "hol": "fériés",
+    "barr.": "unités",
+    // sales quote
+    "Fence sales": "Vente de clôtures",
+    "Enter how many of each item the customer is buying. Prices are fixed.": "Entrez la quantité de chaque article achetée par le client. Les prix sont fixes.",
+    "4' x 10' galvanized panel": "Panneau galvanisé de 4 pi × 10 pi",
+    "6' x 10' galvanized panel": "Panneau galvanisé de 6 pi × 10 pi",
+    "8' x 10' galvanized panel": "Panneau galvanisé de 8 pi × 10 pi",
+    "Caps & locking clamps": "Capuchons et colliers de verrouillage",
+    "Flexweight Base units": "Bases Flexweight",
+    "Wind Brace units": "Supports anti-vent",
+    "Bases (all sizes)": "Bases (toutes tailles)",
+    "panels": "panneaux",
+    "each": "unités",
+    "units": "unités",
+    "{p} each": "{p} chacun",
+    "Additional items": "Articles supplémentaires",
+    "For anything not listed above. Enter a description, quantity and unit price.": "Pour tout article non listé ci-dessus. Entrez une description, une quantité et un prix unitaire.",
+    "Description": "Description",
+    "Qty": "Qté",
+    "Unit price": "Prix unitaire",
+    "Amount": "Montant",
+    "+ Add line": "+ Ajouter une ligne",
+    "Item description": "Description de l’article",
+    "Additional item {n} description": "Description de l’article supplémentaire {n}",
+    "Additional item {n} quantity": "Quantité de l’article supplémentaire {n}",
+    "Additional item {n} unit price": "Prix unitaire de l’article supplémentaire {n}",
+    "Remove additional item {n}": "Retirer l’article supplémentaire {n}",
+    "Delivery": "Livraison",
+    "Drop off only": "Livraison seulement",
+    "Enter the delivery cost for this order": "Entrez le coût de livraison de cette commande",
+    "Delivery to the jobsite": "Livraison au chantier",
+    // notes
+    "Notes for the customer": "Remarques pour le client",
+    "Optional. Printed on the quote.": "Facultatif. Imprimées sur la soumission.",
+    "Notes": "Remarques",
+    "Gate locations, site access, delivery window...": "Emplacement des portes, accès au chantier, plage de livraison...",
+    // summary
+    "Quote summary": "Sommaire de la soumission",
+    "Quote": "Soumission",
+    "Not saved yet": "Pas encore enregistrée",
+    "Draft": "Brouillon",
+    "Unsaved changes": "Modifications non enregistrées",
+    "Saved {d}": "Enregistrée le {d}",
+    "Part A · Fence rental": "Partie A · Location de clôtures",
+    "Part A · Fence sales": "Partie A · Vente de clôtures",
+    "Part B · Delivery & install": "Partie B · Livraison et installation",
+    "Part B · Delivery": "Partie B · Livraison",
+    "Part C · Add-ons": "Partie C · Options",
+    "Total estimated cost": "Coût total estimé",
+    "Taxes extra. Net prices, no further discounts.": "Taxes en sus. Prix nets, aucun autre escompte.",
+    "Fence panels": "Panneaux de clôture",
+    "Linear feet": "Pieds linéaires",
+    "Line items": "Lignes d’articles",
+    "Save quote": "Enregistrer la soumission",
+    "Preview": "Aperçu",
+    "Download PDF": "Télécharger le PDF",
+    "Building PDF...": "Création du PDF...",
+    "Email quote": "Envoyer par courriel",
+    "Email to the customer": "Courriel au client",
+    "Attach the PDF you downloaded. If your email app didn't open, copy the text below into a new message.": "Joignez le PDF téléchargé. Si votre application de courriel ne s’est pas ouverte, copiez le texte ci-dessous dans un nouveau message.",
+    "Copy subject": "Copier l’objet",
+    "Copy message": "Copier le message",
+    "Copy address": "Copier l’adresse",
+    "Add your contact info so it shows on the quote.": "Ajoutez vos coordonnées pour qu’elles figurent sur la soumission.",
+    "Add the customer name or company.": "Ajoutez le nom du client ou de l’entreprise.",
+    "Enter the fence footage in Part A.": "Entrez le métrage de clôture dans la partie A.",
+    "Enter at least one item in Part A.": "Entrez au moins un article dans la partie A.",
+    "Additional item {n} needs a description.": "L’article supplémentaire {n} doit avoir une description.",
+    "Add the quantity and unit price for “{name}”.": "Ajoutez la quantité et le prix unitaire pour « {name} ».",
+    // dialogs
+    "Your contact info": "Vos coordonnées",
+    "Close": "Fermer",
+    "Shown on every quote and email you send. Saved in this browser only, so you enter it once per computer.": "Affichées sur chaque soumission et chaque courriel que vous envoyez. Enregistrées dans ce navigateur seulement : vous les entrez une fois par ordinateur.",
+    "Full name": "Nom complet",
+    "Title": "Titre",
+    "Rental Sales Representative": "Représentant(e) des ventes – location",
+    "Branch": "Succursale",
+    "Branch name or city": "Nom de la succursale ou ville",
+    "Office phone": "Téléphone (bureau)",
+    "Mobile": "Cellulaire",
+    "Cancel": "Annuler",
+    "Save my info": "Enregistrer mes coordonnées",
+    "Your contact info is saved in this browser": "Vos coordonnées sont enregistrées dans ce navigateur",
+    "Contact info updated for this session (this browser blocks saving)": "Coordonnées mises à jour pour cette session (ce navigateur bloque l’enregistrement)",
+    "Search by quote number, customer, company, jobsite, rental or sale": "Rechercher par numéro, client, entreprise, chantier, location ou vente",
+    "The quote you're working on has unsaved changes. Opening another quote will replace it.": "La soumission en cours contient des modifications non enregistrées. En ouvrir une autre la remplacera.",
+    "No saved quotes yet": "Aucune soumission enregistrée",
+    "Quotes you save appear here, in this browser, so you can reopen, copy or update them.": "Les soumissions que vous enregistrez apparaissent ici, dans ce navigateur, pour que vous puissiez les rouvrir, les copier ou les mettre à jour.",
+    "No matches": "Aucun résultat",
+    "Try a quote number, customer or company.": "Essayez un numéro de soumission, un client ou une entreprise.",
+    "No customer name": "Aucun nom de client",
+    "Updated {d}": "Mise à jour le {d}",
+    "Sale": "Vente",
+    "Rental": "Location",
+    "Open": "Ouvrir",
+    "Copy as new": "Copier comme nouvelle",
+    "Confirm delete": "Confirmer la suppression",
+    "Delete": "Supprimer",
+    "Opened {n}": "{n} ouverte",
+    "Copied {n} into a new quote. Save it to give it a number.": "{n} copiée dans une nouvelle soumission. Enregistrez-la pour lui attribuer un numéro.",
+    "Deleted {n}": "{n} supprimée",
+    "Quote preview": "Aperçu de la soumission",
+    // status & toasts
+    "Quote {n} saved": "Soumission {n} enregistrée",
+    "Quote {n} kept for this session only (this browser blocks saving)": "Soumission {n} conservée pour cette session seulement (ce navigateur bloque l’enregistrement)",
+    "This quote has unsaved changes. Click again to start a new one anyway, or save it first.": "Cette soumission contient des modifications non enregistrées. Cliquez de nouveau pour en commencer une nouvelle quand même, ou enregistrez-la d’abord.",
+    "Quote {n} has unsaved changes. Save it first, or click {btn} again to switch anyway.": "La soumission {n} contient des modifications non enregistrées. Enregistrez-la d’abord, ou cliquez de nouveau sur {btn} pour changer quand même.",
+    "Started a new sales quote with the same customer & jobsite": "Nouvelle soumission de vente créée avec le même client et chantier",
+    "Started a new rental quote with the same customer & jobsite": "Nouvelle soumission de location créée avec le même client et chantier",
+    "The PDF tool didn't load. Check your connection and reload the page.": "L’outil PDF n’a pas pu se charger. Vérifiez votre connexion et rechargez la page.",
+    "Building the PDF...": "Création du PDF...",
+    "PDF saved: {f}": "PDF enregistré : {f}",
+    "Download cancelled.": "Téléchargement annulé.",
+    "A download prompt is already open. Finish it, then try again.": "Une fenêtre de téléchargement est déjà ouverte. Terminez-la, puis réessayez.",
+    "Downloads aren't available in this view. Open the quote builder in your browser to download.": "Les téléchargements ne sont pas offerts dans cette vue. Ouvrez l’outil de soumission dans votre navigateur pour télécharger.",
+    "Something went wrong building the PDF. Try again.": "Un problème est survenu lors de la création du PDF. Réessayez.",
+    "Opening your email app. Attach the PDF before sending.": "Ouverture de votre application de courriel. Joignez le PDF avant l’envoi.",
+    "To: {e}": "À : {e}",
+    "No customer email entered yet.": "Aucun courriel de client entré.",
+    "Subject copied": "Objet copié",
+    "Message copied": "Message copié",
+    "Address copied": "Adresse copiée",
+    "Copy didn't work here. Select the text in the preview instead.": "La copie n’a pas fonctionné ici. Sélectionnez plutôt le texte dans l’aperçu.",
+    "Add the customer's email first": "Ajoutez d’abord le courriel du client",
+    // quote document (preview & PDF)
+    "Temporary Fencing<br>Rental Quotation": "Soumission – location<br>de clôtures temporaires",
+    "Temporary Fencing<br>Sales Quotation": "Soumission – vente<br>de clôtures temporaires",
+    "DRAFT": "BROUILLON",
+    "Prepared for": "Préparée pour",
+    "Customer": "Client",
+    "Your Battlefield contact": "Votre représentant Battlefield",
+    "{b} branch": "Succursale {b}",
+    "Office {p}": "Bureau {p}",
+    "Mobile {p}": "Cellulaire {p}",
+    "Phone {p}": "Tél. {p}",
+    "Jobsite": "Chantier",
+    "To be confirmed": "À confirmer",
+    "Est. delivery": "Livraison prévue",
+    "{n} × 28 days": "{n} × 28 jours",
+    "Fence": "Clôture",
+    "{lf} LF · {p} panels": "{lf} pi lin. · {p} panneaux",
+    "30 days": "30 jours",
+    "Item": "Article",
+    "Rate": "Tarif",
+    "Quantity": "Quantité",
+    "Part {x}: {title}": "Partie {x} : {title}",
+    "Part {x} total": "Total partie {x}",
+    "Total Part {x}": "Total partie {x}",
+    "Not included": "Non inclus",
+    "Additional item": "Article supplémentaire",
+    "Monthly fence rental charge": "Frais mensuels de location de clôtures",
+    "Temporary fencing comes with all bases, clips, gates and castors necessary, as per customer request.": "Les clôtures temporaires sont fournies avec toutes les bases, attaches, portes et roulettes nécessaires, selon la demande du client.",
+    "Set up & take down / drop off & pick up": "Installation et démontage / livraison et cueillette",
+    "The set up & take down or drop off & pick up charge rounds up to $500 when under $500. Additional trips to your site are subject to a minimum mobilization fee of $250 (one-way).": "Les frais d’installation et de démontage ou de livraison et de cueillette sont arrondis à 500 $ lorsqu’ils sont inférieurs à 500 $. Les déplacements supplémentaires à votre chantier entraînent des frais de mobilisation minimums de 250 $ (aller simple).",
+    "When Battlefield sets up privacy screening, a sandbag must be purchased for every screened panel.": "Lorsque Battlefield installe la toile brise-vue, un sac de sable doit être acheté pour chaque panneau couvert.",
+    "<b>Rates per 28-day period</b> apply to fence, clamp, brace and flexbase rentals. Barrier rentals are billed monthly, one month per 28-day period.": "<b>Les tarifs par période de 28 jours</b> s’appliquent à la location de clôtures, de pinces, de supports et de bases Flexbase. La location de barrières est facturée au mois, soit un mois par période de 28 jours.",
+    "Replacement cost if lost or damaged beyond repair: fence panel $250.00, top clip $24.00, base $45.00.": "Coût de remplacement en cas de perte ou de dommage irréparable : panneau de clôture 250,00 $, attache supérieure 24,00 $, base 45,00 $.",
+    "<b>Delivery is drop off only.</b> Set up is not included.": "<b>La livraison comprend le dépôt seulement.</b> L’installation n’est pas incluse.",
+    "Total estimated cost*": "Coût total estimé*",
+    "Total fence panels": "Total des panneaux de clôture",
+    "*THIS IS NOT AN INVOICE · ALL APPLICABLE TAXES ARE EXTRA · ALL PRICES ARE NET · NO FURTHER DISCOUNTS": "*CECI N’EST PAS UNE FACTURE · TOUTES LES TAXES APPLICABLES SONT EN SUS · TOUS LES PRIX SONT NETS · AUCUN AUTRE ESCOMPTE",
+    "This quotation is valid until <b>{d}</b>.": "Cette soumission est valide jusqu’au <b>{d}</b>.",
+    "Fence rental agreement: terms and conditions": "Contrat de location de clôtures : modalités et conditions",
+    "Customer signature": "Signature du client",
+    "Date": "Date",
+    "Battlefield Fence Quote": "Soumission clôtures Battlefield",
+    "Battlefield Fence Sales Quote": "Soumission vente clôtures Battlefield",
+    "Page {p} of {n}": "Page {p} de {n}",
+    // email
+    "Temporary fence rental quote {n}": "Soumission – location de clôtures temporaires {n}",
+    "Temporary fence sales quote {n}": "Soumission – vente de clôtures temporaires {n}",
+    "Hi{name},": "Bonjour{name},",
+    "Thanks for the opportunity to quote your temporary fencing{site}. Your quote {n} is attached.": "Merci de nous avoir donné l’occasion de vous soumettre un prix pour vos clôtures temporaires{site}. Vous trouverez ci-joint votre soumission {n}.",
+    "Thanks for the opportunity to quote your temporary fencing purchase{site}. Your quote {n} is attached.": "Merci de nous avoir donné l’occasion de vous soumettre un prix pour l’achat de clôtures temporaires{site}. Vous trouverez ci-joint votre soumission {n}.",
+    " at {s}": " (chantier : {s})",
+    " for {s}": " (chantier : {s})",
+    "Total estimated cost: {t} (taxes extra)": "Coût total estimé : {t} (taxes en sus)",
+    "Fence: {lf} linear ft ({p} panels) for {n} x 28-day {periods}": "Clôture : {lf} pieds linéaires ({p} panneaux) pour {n} x {periods} de 28 jours",
+    "Fence and accessories: {a}": "Clôtures et accessoires : {a}",
+    "({p} panels)": "({p} panneaux)",
+    "Delivery (drop off only): {d}": "Livraison (dépôt seulement) : {d}",
+    "Estimated delivery: {d}": "Livraison prévue : {d}",
+    "This quote is valid until {d}.": "Cette soumission est valide jusqu’au {d}.",
+    "30 days from today": "30 jours à compter d’aujourd’hui",
+    "Let me know if you have any questions or you're ready to book.": "N’hésitez pas à communiquer avec moi pour toute question ou pour réserver.",
+    "Let me know if you have any questions or you're ready to order.": "N’hésitez pas à communiquer avec moi pour toute question ou pour passer votre commande."
+  };
+
   // ---------- helpers ----------
   var $ = function (id) { return document.getElementById(id); };
-  var fmt = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", currencyDisplay: "narrowSymbol" });
-  function money(n) { return fmt.format(Math.round((n + Number.EPSILON) * 100) / 100); }
-  function int(n) { return new Intl.NumberFormat("en-CA").format(n); }
+  // en-CA: $1,234.56 · fr-CA: 1 234,56 $
+  var NF = {};
+  function nf(kind) {
+    var k = lang + kind;
+    if (!NF[k]) NF[k] = new Intl.NumberFormat(loc(), kind === "money" ? { style: "currency", currency: "CAD", currencyDisplay: "narrowSymbol" } : {});
+    return NF[k];
+  }
+  function money(n) { return nf("money").format(Math.round((n + Number.EPSILON) * 100) / 100); }
+  function int(n) { return nf("int").format(n); }
+  function shortDate(s, withYear) { var o = { month: "short", day: "numeric" }; if (withYear) o.year = "numeric"; return new Date(s).toLocaleDateString(loc(), o); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function n0(v) { v = parseFloat(v); return isFinite(v) && v > 0 ? v : 0; }
   function today() { var d = new Date(); return iso(d); }
   function iso(d) { var m = d.getMonth() + 1, day = d.getDate(); return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day; }
   function addDays(s, n) { var p = s.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); d.setDate(d.getDate() + n); return iso(d); }
-  function longDate(s) { if (!s) return ""; var p = s.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" }); }
+  function longDate(s) { if (!s) return ""; var p = s.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString(loc(), { year: "numeric", month: "long", day: "numeric" }); }
   function uid() { return "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function get(o, path) { return path.split(".").reduce(function (a, k) { return a == null ? a : a[k]; }, o); }
@@ -631,17 +1005,22 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
       notes: ""
     };
   }
+  function exampleCustomer() {
+    return lang === "fr"
+      ? { name: "Jordan Exemple", company: "Construction Exemple ltée (exemple)", site: "123, rue Exemple, Gatineau (Québec)", phone: "819-555-0100", email: "jordan@example.com" }
+      : { name: "Jordan Example", company: "Example Construction Ltd. (sample)", site: "123 Sample Road, Ottawa, ON", phone: "613-555-0100", email: "jordan@example.com" };
+  }
   function exampleQuote(type) {
     var q = blankQuote(type);
     if (q.type === "sale") {
-      q.customer = { name: "Jordan Example", company: "Example Construction Ltd. (sample)", site: "123 Sample Road, Ottawa, ON", phone: "613-555-0100", email: "jordan@example.com" };
+      q.customer = exampleCustomer();
       q.deliveryDate = addDays(q.quoteDate, 7);
       q.s.items.p6 = 40; q.s.items.bases = 82; q.s.items.caps = 80; q.s.items.brace = 4;
-      q.s.custom[0] = { d: "Walk-through gate (sample)", q: 1, p: 325 };
+      q.s.custom[0] = { d: t("Walk-through gate (sample)"), q: 1, p: 325 };
       q.s.delivery = 350;
       return q;
     }
-    q.customer = { name: "Jordan Example", company: "Example Construction Ltd. (sample)", site: "123 Sample Road, Ottawa, ON", phone: "613-555-0100", email: "jordan@example.com" };
+    q.customer = exampleCustomer();
     q.deliveryDate = addDays(q.quoteDate, 7);
     q.periods = 3;
     q.a.lf6 = 400;
@@ -657,16 +1036,16 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     var s = q.s || blankSale();
     var A = SALE_ITEMS.map(function (it) {
       var qty = Math.round(n0(s.items[it.key]));
-      return { key: it.key, name: it.name, rate: it.price, qty: qty, unit: it.unit, amt: qty * it.price, rateText: money(it.price) + " each" };
+      return { key: it.key, name: t(it.name), rate: it.price, qty: qty, unit: t(it.unit), amt: qty * it.price, rateText: t("{p} each", { p: money(it.price) }) };
     });
     var custom = (s.custom || []).map(function (c, i) {
       var qty = n0(c.q), price = n0(c.p), d = String(c.d || "").trim();
-      return { key: "custom" + i, idx: i, name: d, rate: price, qty: qty, unit: "", amt: qty * price, rateText: money(price) + " each", custom: true, used: !!(d || qty * price > 0) };
+      return { key: "custom" + i, idx: i, name: d, rate: price, qty: qty, unit: "", amt: qty * price, rateText: t("{p} each", { p: money(price) }), custom: true, used: !!(d || qty * price > 0) };
     });
     var usedCustom = custom.filter(function (l) { return l.used; });
     var subA = A.concat(custom).reduce(function (t, l) { return t + l.amt; }, 0);
     var del = Math.round(n0(s.delivery) * 100) / 100;
-    var B = [{ key: "delivery", name: "Drop off only", qty: del > 0 ? 1 : 0, unit: "", amt: del, rateText: "Delivery to the jobsite" }];
+    var B = [{ key: "delivery", name: t("Drop off only"), qty: del > 0 ? 1 : 0, unit: "", amt: del, rateText: t("Delivery to the jobsite") }];
     var panels = ["p4", "p6", "p8"].reduce(function (t, k) { return t + Math.round(n0(s.items[k])); }, 0);
     var itemCount = A.filter(function (l) { return l.qty > 0; }).length + usedCustom.length;
     return { sale: true, A: A, custom: custom, usedCustom: usedCustom, B: B, subA: subA, subB: del, total: subA + del, panels: panels, itemCount: itemCount };
@@ -676,10 +1055,12 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     var lf4 = n0(q.a.lf4), lf6 = n0(q.a.lf6), lf8 = n0(q.a.lf8);
     var totalLF = lf4 + lf6 + lf8;
     var panels = Math.ceil(totalLF / R.panelWidth);
+    var LF = t("LF");
+    function per28(r) { return t("{p} per linear ft per 28 days", { p: money(r) }); }
     var A = [
-      { key: "lf4", name: "4' H × 10' W fence panels", rate: R.a4, qty: lf4, unit: "LF", periods: p, amt: lf4 * R.a4 * p, rateText: money(R.a4) + " per linear ft per 28 days" },
-      { key: "lf6", name: "6' H × 10' W fence panels", rate: R.a6, qty: lf6, unit: "LF", periods: p, amt: lf6 * R.a6 * p, rateText: money(R.a6) + " per linear ft per 28 days" },
-      { key: "lf8", name: "8' H × 10' W fence panels", rate: R.a8, qty: lf8, unit: "LF", periods: p, amt: lf8 * R.a8 * p, rateText: money(R.a8) + " per linear ft per 28 days" }
+      { key: "lf4", name: t("{h}' H × 10' W fence panels", { h: 4 }), rate: R.a4, qty: lf4, unit: LF, periods: p, amt: lf4 * R.a4 * p, rateText: per28(R.a4) },
+      { key: "lf6", name: t("{h}' H × 10' W fence panels", { h: 6 }), rate: R.a6, qty: lf6, unit: LF, periods: p, amt: lf6 * R.a6 * p, rateText: per28(R.a6) },
+      { key: "lf8", name: t("{h}' H × 10' W fence panels", { h: 8 }), rate: R.a8, qty: lf8, unit: LF, periods: p, amt: lf8 * R.a8 * p, rateText: per28(R.a8) }
     ];
     var subA = A.reduce(function (s, l) { return s + l.amt; }, 0);
 
@@ -690,9 +1071,9 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     var minApplied = bLF > 0 && svcRaw < R.minB;
     var wk = Math.round(n0(q.b.weekends)), hol = Math.round(n0(q.b.holidays));
     var B = [
-      { key: "svc", name: q.b.service === "dropoff" ? "Drop off & pick up only" : "Set up & take down (drop off & pick up included)", qty: bLF, unit: "LF", amt: svcAmt, raw: svcRaw, minApplied: minApplied, rateText: money(svcRate) + " per linear ft" + (minApplied ? " · $500 minimum applied" : "") },
-      { key: "weekends", name: "Weekend fee", qty: wk, unit: "weekend", amt: wk * R.weekend, rateText: money(R.weekend) + " per weekend" },
-      { key: "holidays", name: "Holiday fee", qty: hol, unit: "holiday", amt: hol * R.holiday, rateText: money(R.holiday) + " per holiday" }
+      { key: "svc", name: q.b.service === "dropoff" ? t("Drop off & pick up only") : t("Set up & take down (drop off & pick up included)"), qty: bLF, unit: LF, amt: svcAmt, raw: svcRaw, minApplied: minApplied, rateText: t("{p} per linear ft", { p: money(svcRate) }) + (minApplied ? " · " + t("$500 minimum applied") : "") },
+      { key: "weekends", name: t("Weekend fee"), qty: wk, unit: pl(wk, "weekend", "weekends"), amt: wk * R.weekend, rateText: t("{p} per weekend", { p: money(R.weekend) }) },
+      { key: "holidays", name: t("Holiday fee"), qty: hol, unit: pl(hol, "holiday", "holidays"), amt: hol * R.holiday, rateText: t("{p} per holiday", { p: money(R.holiday) }) }
     ];
     var subB = B.reduce(function (s, l) { return s + l.amt; }, 0);
 
@@ -707,28 +1088,27 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
       var h = c.screenHeight;
       if (c.screenMode === "supply") {
         var rolls = Math.ceil(sLF / R.rollLen), rr = h === "8" ? R.roll8 : R.roll6;
-        screen = { key: "screen", group: "screen", name: h + "' unbranded privacy screen, supply only (150' × " + h + "' rolls)", qty: rolls, unit: rolls === 1 ? "roll" : "rolls", amt: rolls * rr, rateText: money(rr) + " per roll · " + int(sLF) + " LF needs " + rolls + (rolls === 1 ? " roll" : " rolls") };
+        screen = { key: "screen", group: "screen", name: t("{h}' unbranded privacy screen, supply only (150' × {h}' rolls)", { h: h }), qty: rolls, unit: pl(rolls, "roll", "rolls"), amt: rolls * rr, rateText: t("{p} per roll", { p: money(rr) }) + " · " + t("{lf} LF needs {n} {rolls}", { lf: int(sLF), n: rolls, rolls: pl(rolls, "roll", "rolls") }) };
       } else {
         var lr = h === "8" ? R.lf8 : R.lf6;
-        screen = { key: "screen", group: "screen", name: h + "' unbranded privacy screen, supply & set up", qty: sLF, unit: "LF", amt: sLF * lr, rateText: money(lr) + " per linear ft" };
+        screen = { key: "screen", group: "screen", name: t("{h}' unbranded privacy screen, supply & set up", { h: h }), qty: sLF, unit: LF, amt: sLF * lr, rateText: t("{p} per linear ft", { p: money(lr) }) };
       }
       C.push(screen);
     }
-    C.push({ key: "sandbags", group: "screen", name: "Sandbags", qty: sand, unit: "bags", amt: sand * R.sandbag, rateText: money(R.sandbag) + " per sandbag (sale)" + (sandReq ? " · 1 per screened panel required" : "") });
+    C.push({ key: "sandbags", group: "screen", name: t("Sandbags"), qty: sand, unit: t("bags"), amt: sand * R.sandbag, rateText: t("{p} per sandbag (sale)", { p: money(R.sandbag) }) + (sandReq ? " · " + t("1 per screened panel required") : "") });
     var ci = Math.round(n0(c.clampsInstalled)), cr = Math.round(n0(c.clampsRental)), br = Math.round(n0(c.braces)), bs = Math.round(n0(c.braceSetup)), bt = Math.round(n0(c.braceTakedown)), g = Math.round(n0(c.gates)), fb = Math.round(n0(c.flexbases));
-    C.push({ key: "clampsInstalled", group: "cb", name: "Safety clamps installed", qty: ci, unit: "clamps", amt: ci * R.clampInstall, rateText: money(R.clampInstall) + " per clamp installed" });
-    C.push({ key: "clampsRental", group: "cb", name: "Safety clamp rental", qty: cr, unit: "clamps", periods: p, amt: cr * R.clampRent * p, rateText: money(R.clampRent) + " per clamp per 28 days" });
-    C.push({ key: "braces", group: "cb", name: "Wind brace rental", qty: br, unit: "braces", periods: p, amt: br * R.brace * p, rateText: money(R.brace) + " per brace per 28 days" });
-    C.push({ key: "braceSetup", group: "cb", name: "Wind brace set up", qty: bs, unit: "braces", amt: bs * R.braceSetup, rateText: money(R.braceSetup) + " per brace set up" });
-    C.push({ key: "braceTakedown", group: "cb", name: "Wind brace take down", qty: bt, unit: "braces", amt: bt * R.braceTakedown, rateText: money(R.braceTakedown) + " per brace take down" });
-    C.push({ key: "gates", group: "co", name: "Gates", qty: g, unit: "gates", amt: g * R.gate, rateText: money(R.gate) + " per gate" });
-    C.push({ key: "flexbases", group: "co", name: "Flexbase rental", qty: fb, unit: "flexbases", periods: p, amt: fb * R.flexbase * p, rateText: money(R.flexbase) + " per flexbase per 28 days" });
-    var DIT = "delivery, install, setup & takedown";
+    C.push({ key: "clampsInstalled", group: "cb", name: t("Safety clamps installed"), qty: ci, unit: t("clamps"), amt: ci * R.clampInstall, rateText: t("{p} per clamp installed", { p: money(R.clampInstall) }) });
+    C.push({ key: "clampsRental", group: "cb", name: t("Safety clamp rental"), qty: cr, unit: t("clamps"), periods: p, amt: cr * R.clampRent * p, rateText: t("{p} per clamp per 28 days", { p: money(R.clampRent) }) });
+    C.push({ key: "braces", group: "cb", name: t("Wind brace rental"), qty: br, unit: t("braces"), periods: p, amt: br * R.brace * p, rateText: t("{p} per brace per 28 days", { p: money(R.brace) }) });
+    C.push({ key: "braceSetup", group: "cb", name: t("Wind brace set up"), qty: bs, unit: t("braces"), amt: bs * R.braceSetup, rateText: t("{p} per brace set up", { p: money(R.braceSetup) }) });
+    C.push({ key: "braceTakedown", group: "cb", name: t("Wind brace take down"), qty: bt, unit: t("braces"), amt: bt * R.braceTakedown, rateText: t("{p} per brace take down", { p: money(R.braceTakedown) }) });
+    C.push({ key: "gates", group: "co", name: t("Gates"), qty: g, unit: t("gates"), amt: g * R.gate, rateText: t("{p} per gate", { p: money(R.gate) }) });
+    C.push({ key: "flexbases", group: "co", name: t("Flexbase rental"), qty: fb, unit: t("flexbases"), periods: p, amt: fb * R.flexbase * p, rateText: t("{p} per flexbase per 28 days", { p: money(R.flexbase) }) });
     [["echo", "Echo Barrier"], ["jersey", "Jersey Barrier"], ["mini", "Mini Jersey Barrier"]].forEach(function (b) {
-      var ins = Math.round(n0(c[b[0] + "Install"])), rent = Math.round(n0(c[b[0] + "Rent"]));
-      C.push({ key: b[0] + "Install", group: b[0], name: b[1] + " " + DIT, qty: ins, unit: "barriers", amt: ins * R[b[0] + "Install"], rateText: money(R[b[0] + "Install"]) + " per barrier" });
-      if (b[0] === "echo") { var sell = Math.round(n0(c.echoSell)); C.push({ key: "echoSell", group: "echo", name: "Echo Barrier purchase", qty: sell, unit: "barriers", amt: sell * R.echoSell, rateText: money(R.echoSell) + " each (sale)" }); }
-      C.push({ key: b[0] + "Rent", group: b[0], name: b[1] + " rental", qty: rent, unit: "barriers", periods: p, rate: R[b[0] + "Rent"], amt: rent * R[b[0] + "Rent"] * p, rateText: money(R[b[0] + "Rent"]) + " per barrier per month" });
+      var ins = Math.round(n0(c[b[0] + "Install"])), rent = Math.round(n0(c[b[0] + "Rent"])), bn = t(b[1]);
+      C.push({ key: b[0] + "Install", group: b[0], name: t("{b} delivery, install, setup & takedown", { b: bn }), qty: ins, unit: t("barriers"), amt: ins * R[b[0] + "Install"], rateText: t("{p} per barrier", { p: money(R[b[0] + "Install"]) }) });
+      if (b[0] === "echo") { var sell = Math.round(n0(c.echoSell)); C.push({ key: "echoSell", group: "echo", name: t("{b} purchase", { b: bn }), qty: sell, unit: t("barriers"), amt: sell * R.echoSell, rateText: t("{p} each (sale)", { p: money(R.echoSell) }) }); }
+      C.push({ key: b[0] + "Rent", group: b[0], name: t("{b} rental", { b: bn }), qty: rent, unit: t("barriers"), periods: p, rate: R[b[0] + "Rent"], amt: rent * R[b[0] + "Rent"] * p, rateText: t("{p} per barrier per month", { p: money(R[b[0] + "Rent"]) }) });
     });
     var subC = C.reduce(function (s, l) { return s + l.amt; }, 0);
 
@@ -764,7 +1144,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
         var id = "f_" + r[1];
         return '<div class="line" data-line="' + r[1] + '">' +
           '<div class="what"><div class="name" id="' + id + '_name"></div><div class="rate" id="' + id + '_rate"></div></div>' +
-          '<div class="qty"><input class="inp num" id="' + id + '" data-k="' + r[0] + '" data-num="1" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="' + id + '_name"><span class="unit">' + UNITS[r[1]] + '</span></div>' +
+          '<div class="qty"><input class="inp num" id="' + id + '" data-k="' + r[0] + '" data-num="1" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="' + id + '_name"><span class="unit">' + esc(t(UNITS[r[1]])) + '</span></div>' +
           '<div class="amt" id="' + id + '_amt">$0.00</div>' +
           '<div class="calc" id="' + id + '_calc" hidden></div></div>';
       }).join("");
@@ -773,8 +1153,8 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     $("linesSA").innerHTML = SALE_ITEMS.map(function (it) {
       var id = "f_s_" + it.key;
       return '<div class="line" data-line="s_' + it.key + '">' +
-        '<div class="what"><div class="name" id="' + id + '_name">' + esc(it.name) + '</div><div class="rate">' + esc(money(it.price) + " each") + '</div></div>' +
-        '<div class="qty"><input class="inp num" id="' + id + '" data-k="s.items.' + it.key + '" data-num="1" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="' + id + '_name"><span class="unit">' + esc(it.unit) + '</span></div>' +
+        '<div class="what"><div class="name" id="' + id + '_name">' + esc(t(it.name)) + '</div><div class="rate">' + esc(t("{p} each", { p: money(it.price) })) + '</div></div>' +
+        '<div class="qty"><input class="inp num" id="' + id + '" data-k="s.items.' + it.key + '" data-num="1" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="' + id + '_name"><span class="unit">' + esc(t(it.unit)) + '</span></div>' +
         '<div class="amt" id="' + id + '_amt">$0.00</div></div>';
     }).join("");
   }
@@ -783,11 +1163,11 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     $("linesCustom").innerHTML = Q.s.custom.map(function (c, i) {
       var n = i + 1;
       return '<div class="cline">' +
-        '<input class="inp" data-ci="' + i + '" data-cf="d" aria-label="Additional item ' + n + ' description" placeholder="Item description" value="' + esc(c.d || "") + '">' +
-        '<input class="inp num" data-ci="' + i + '" data-cf="q" aria-label="Additional item ' + n + ' quantity" type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="' + (c.q ? esc(c.q) : "") + '">' +
-        '<span class="money-in"><input class="inp num" data-ci="' + i + '" data-cf="p" aria-label="Additional item ' + n + ' unit price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="' + (c.p ? esc(c.p) : "") + '"></span>' +
+        '<input class="inp" data-ci="' + i + '" data-cf="d" aria-label="' + esc(t("Additional item {n} description", { n: n })) + '" placeholder="' + esc(t("Item description")) + '" value="' + esc(c.d || "") + '">' +
+        '<input class="inp num" data-ci="' + i + '" data-cf="q" aria-label="' + esc(t("Additional item {n} quantity", { n: n })) + '" type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="' + (c.q ? esc(c.q) : "") + '">' +
+        '<span class="money-in"><input class="inp num" data-ci="' + i + '" data-cf="p" aria-label="' + esc(t("Additional item {n} unit price", { n: n })) + '" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="' + (c.p ? esc(c.p) : "") + '"></span>' +
         '<span class="amt" id="cl_amt_' + i + '">$0.00</span>' +
-        '<button class="x" type="button" data-cdel="' + i + '" aria-label="Remove additional item ' + n + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<button class="x" type="button" data-cdel="' + i + '" aria-label="' + esc(t("Remove additional item {n}", { n: n })) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '</div>';
     }).join("");
   }
@@ -810,12 +1190,12 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     document.body.setAttribute("data-mode", sale ? "sale" : "rental");
     $("modeRental").setAttribute("aria-pressed", String(!sale));
     $("modeSale").setAttribute("aria-pressed", String(sale));
-    $("appTitle").textContent = sale ? "Temporary Fence Sales Quote" : "Temporary Fence Rental Quote";
-    document.title = sale ? "Fence Sales Quote Builder" : "Fence Rental Quote Builder";
-    $("sumALbl").textContent = sale ? "Part A · Fence sales" : "Part A · Fence rental";
-    $("sumBLbl").textContent = sale ? "Part B · Delivery" : "Part B · Delivery & install";
-    $("sumLFLbl").textContent = sale ? "Line items" : "Linear feet";
-    $("exampleText").innerHTML = sale ? "<strong>New sales quote.</strong> Fill in the customer and the items they're buying, or load an example to see how the totals work." : "<strong>New quote.</strong> Fill in the customer and footage below, or load an example to see how the totals work.";
+    $("appTitle").textContent = sale ? t("Temporary Fence Sales Quote") : t("Temporary Fence Rental Quote");
+    document.title = sale ? t("Fence Sales Quote Builder") : t("Fence Rental Quote Builder");
+    $("sumALbl").textContent = sale ? t("Part A · Fence sales") : t("Part A · Fence rental");
+    $("sumBLbl").textContent = sale ? t("Part B · Delivery") : t("Part B · Delivery & install");
+    $("sumLFLbl").textContent = sale ? t("Line items") : t("Linear feet");
+    $("exampleText").innerHTML = sale ? t("<strong>New sales quote.</strong> Fill in the customer and the items they're buying, or load an example to see how the totals work.") : t("<strong>New quote.</strong> Fill in the customer and footage below, or load an example to see how the totals work.");
   }
 
   // ---------- render ----------
@@ -831,7 +1211,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
         $(id + "_rate").textContent = l.rateText;
         var a = $(id + "_amt"); a.textContent = money(l.amt); a.classList.toggle("zero", !l.amt);
         var calc = $(id + "_calc");
-        if (l.periods && l.qty) { calc.hidden = false; calc.textContent = int(l.qty) + " " + l.unit + " × " + money(l.rate || (l.amt / l.qty / l.periods)) + " × " + l.periods + (l.periods === 1 ? " period" : " periods"); }
+        if (l.periods && l.qty) { calc.hidden = false; calc.textContent = int(l.qty) + " " + l.unit + " × " + money(l.rate || (l.amt / l.qty / l.periods)) + " × " + l.periods + " " + pl(l.periods, "period", "periods"); }
         else calc.hidden = true;
       });
     });
@@ -840,15 +1220,15 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     bIn.disabled = !!Q.b.lfAuto;
     if (Q.b.lfAuto) bIn.value = k.totalLF || "";
     var svcCalc = $("f_svc_calc");
-    if (k.B[0].minApplied) { svcCalc.hidden = false; svcCalc.innerHTML = '<span class="pill pill-red">Minimum applied</span> ' + esc(int(k.bLF) + " LF × " + money(Q.b.service === "dropoff" ? R.dropoff : R.setup) + " = " + money(k.B[0].raw) + ", rounded up to $500.00"); }
+    if (k.B[0].minApplied) { svcCalc.hidden = false; svcCalc.innerHTML = '<span class="pill pill-red">' + esc(t("Minimum applied")) + '</span> ' + esc(t("{lf} LF × {r} = {raw}, rounded up to {min}", { lf: int(k.bLF), r: money(Q.b.service === "dropoff" ? R.dropoff : R.setup), raw: money(k.B[0].raw), min: money(R.minB) })); }
     else svcCalc.hidden = true;
     // Sandbags
     var sb = $("f_sandbags");
     sb.placeholder = k.sandReq ? String(k.sandReq) : "0";
     if (document.activeElement !== sb) sb.value = Q.c.sandbags == null ? (k.sandReq || "") : (Q.c.sandbags || "");
     var sbc = $("f_sandbags_calc");
-    if (k.sandReq && k.sandEntered < k.sandReq) { sbc.hidden = false; sbc.innerHTML = '<span class="pill pill-red">Raised to ' + k.sandReq + '</span> When we set up screening, every screened panel needs a sandbag.'; }
-    else if (k.sandReq) { sbc.hidden = false; sbc.textContent = int(k.sLF) + " LF of screen = " + k.screenPanels + " panels, so at least " + k.sandReq + " sandbags."; }
+    if (k.sandReq && k.sandEntered < k.sandReq) { sbc.hidden = false; sbc.innerHTML = '<span class="pill pill-red">' + esc(t("Raised to {n}", { n: k.sandReq })) + '</span> ' + esc(t("When we set up screening, every screened panel needs a sandbag.")); }
+    else if (k.sandReq) { sbc.hidden = false; sbc.textContent = t("{lf} LF of screen = {p} panels, so at least {n} sandbags.", { lf: int(k.sLF), p: k.screenPanels, n: k.sandReq }); }
     else sbc.hidden = true;
     // Screen rows
     var scr = lineByKey(k, "screen");
@@ -865,24 +1245,23 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     }
     var none = Q.c.screenHeight === "none";
     $("s_mode").disabled = none; $("s_lf").disabled = none;
-    $("s_lfHint").textContent = none ? "Choose a screen to add it" : (Q.c.screenMode === "supply" ? "Sold in 150' rolls, rounded up" : "Installed on " + k.screenPanels + " panels");
+    $("s_lfHint").textContent = none ? t("Choose a screen to add it") : (Q.c.screenMode === "supply" ? t("Sold in 150' rolls, rounded up") : t("Installed on {n} panels", { n: k.screenPanels }));
     // Part A note
-    $("panelNote").innerHTML = k.totalLF ? "<b>" + esc(int(k.totalLF)) + " linear ft</b> of fence = <b>" + esc(int(k.panels)) + " panels</b> (10' each) for " + k.periods + " × 28-day " + (k.periods === 1 ? "period" : "periods") + "." : "Enter linear feet for each fence height you need.";
+    $("panelNote").innerHTML = k.totalLF ? t("<b>{lf} linear ft</b> of fence = <b>{p} panels</b> (10' each) for {n} × 28-day {periods}.", { lf: esc(int(k.totalLF)), p: esc(int(k.panels)), n: k.periods, periods: pl(k.periods, "period", "periods") }) : esc(t("Enter linear feet for each fence height you need."));
     // valid hint
-    $("validHint").textContent = Q.validAuto ? "30 days from the quote date" : "Set by you";
+    renderValidHint();
     // subtotals
     $("subA").textContent = money(k.subA); $("subB").textContent = money(k.subB); $("subC").textContent = money(k.subC);
     $("sumA").textContent = money(k.subA); $("sumB").textContent = money(k.subB); $("sumC").textContent = money(k.subC);
     $("sumTotal").textContent = money(k.total);
     $("sumPanels").textContent = int(k.panels); $("sumLF").textContent = int(k.totalLF);
     // header
-    $("sumNo").textContent = Q.number || "Not saved yet";
-    $("sumState").textContent = !Q.number ? "Draft" : (dirty ? "Unsaved changes" : "Saved " + (Q.updatedAt ? new Date(Q.updatedAt).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : ""));
+    renderHead();
     // warnings
     var w = [];
-    if (!repReady()) w.push("Add your contact info so it shows on the quote.");
-    if (!Q.customer.name && !Q.customer.company) w.push("Add the customer name or company.");
-    if (!k.totalLF) w.push("Enter the fence footage in Part A.");
+    if (!repReady()) w.push(t("Add your contact info so it shows on the quote."));
+    if (!Q.customer.name && !Q.customer.company) w.push(t("Add the customer name or company."));
+    if (!k.totalLF) w.push(t("Enter the fence footage in Part A."));
     $("warnings").innerHTML = w.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
     // banners
     $("repBanner").hidden = repReady();
@@ -899,14 +1278,14 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     $("sumA").textContent = money(k.subA); $("sumB").textContent = money(k.subB);
     $("sumTotal").textContent = money(k.total);
     $("sumPanels").textContent = int(k.panels); $("sumLF").textContent = int(k.itemCount);
-    renderHead();
+    renderHead(); renderValidHint();
     var w = [];
-    if (!repReady()) w.push("Add your contact info so it shows on the quote.");
-    if (!Q.customer.name && !Q.customer.company) w.push("Add the customer name or company.");
-    if (!k.itemCount) w.push("Enter at least one item in Part A.");
+    if (!repReady()) w.push(t("Add your contact info so it shows on the quote."));
+    if (!Q.customer.name && !Q.customer.company) w.push(t("Add the customer name or company."));
+    if (!k.itemCount) w.push(t("Enter at least one item in Part A."));
     k.usedCustom.forEach(function (l) {
-      if (!l.name) w.push("Additional item " + (l.idx + 1) + " needs a description.");
-      else if (!l.qty || !l.rate) w.push("Add the quantity and unit price for \u201c" + l.name + "\u201d.");
+      if (!l.name) w.push(t("Additional item {n} needs a description.", { n: l.idx + 1 }));
+      else if (!l.qty || !l.rate) w.push(t("Add the quantity and unit price for \u201c{name}\u201d.", { name: l.name }));
     });
     $("warnings").innerHTML = w.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
     $("repBanner").hidden = repReady();
@@ -915,9 +1294,10 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     return k;
   }
   function renderHead() {
-    $("sumNo").textContent = Q.number || "Not saved yet";
-    $("sumState").textContent = !Q.number ? "Draft" : (dirty ? "Unsaved changes" : "Saved " + (Q.updatedAt ? new Date(Q.updatedAt).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : ""));
+    $("sumNo").textContent = Q.number || t("Not saved yet");
+    $("sumState").textContent = !Q.number ? t("Draft") : (dirty ? t("Unsaved changes") : t("Saved {d}", { d: Q.updatedAt ? shortDate(Q.updatedAt) : "" }).trim());
   }
+  function renderValidHint() { $("validHint").textContent = Q.validAuto ? t("30 days from the quote date") : t("Set by you"); }
   function isEmpty() {
     var b = blankQuote(Q.type);
     if (Q.number) return false;
@@ -979,14 +1359,14 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
       // A saved quote keeps its type and number. Start a new quote of the other type with the same customer & jobsite.
       if (dirty && modeArmed !== type) {
         modeArmed = type;
-        setStatus("Quote " + Q.number + " has unsaved changes. Save it first, or click " + (type === "sale" ? "Sales Quote" : "Rental Quote") + " again to switch anyway.");
+        setStatus(t("Quote {n} has unsaved changes. Save it first, or click {btn} again to switch anyway.", { n: Q.number, btn: type === "sale" ? t("Sales Quote") : t("Rental Quote") }));
         setTimeout(function () { modeArmed = null; }, 4000);
         return;
       }
       var keep = { customer: clone(Q.customer), deliveryDate: Q.deliveryDate, notes: Q.notes };
       Q = blankQuote(type); Q.customer = keep.customer; Q.deliveryDate = keep.deliveryDate; Q.notes = keep.notes;
       dirty = !isEmpty();
-      toast("Started a new " + (type === "sale" ? "sales" : "rental") + " quote with the same customer & jobsite");
+      toast(type === "sale" ? t("Started a new sales quote with the same customer & jobsite") : t("Started a new rental quote with the same customer & jobsite"));
     } else {
       Q.type = type;
     }
@@ -1002,11 +1382,11 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     if (repReady()) {
       $("repAvatar").textContent = initials(rep.name);
       $("repChipName").textContent = rep.name;
-      $("repChipSub").textContent = [rep.title, rep.branch].filter(Boolean).join(" · ") || "Edit contact info";
+      $("repChipSub").textContent = [rep.title, rep.branch].filter(Boolean).join(" · ") || t("Edit contact info");
     } else {
       $("repAvatar").textContent = "?";
-      $("repChipName").textContent = "Add your contact info";
-      $("repChipSub").textContent = "Saved in this browser";
+      $("repChipName").textContent = t("Add your contact info");
+      $("repChipSub").textContent = t("Saved in this browser");
     }
   }
   function openRep() {
@@ -1022,7 +1402,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     rep = { name: $("r_name").value.trim(), title: $("r_title").value.trim(), branch: $("r_branch").value.trim(), email: $("r_email").value.trim(), phone: $("r_phone").value.trim(), mobile: $("r_mobile").value.trim() };
     var ok = store(KEY.rep, rep);
     renderRep(); render();
-    toast(ok ? "Your contact info is saved in this browser" : "Contact info updated for this session (this browser blocks saving)");
+    toast(ok ? t("Your contact info is saved in this browser") : t("Contact info updated for this session (this browser blocks saving)"));
   });
 
   // ---------- quote numbers & saving ----------
@@ -1048,7 +1428,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     if (i >= 0) quotes[i] = rec; else quotes.unshift(rec);
     var ok = store(KEY.quotes, quotes);
     dirty = false; persistDraft(); render(); renderSavedCount();
-    if (!silent) toast(ok ? "Quote " + Q.number + " saved" : "Quote " + Q.number + " kept for this session only (this browser blocks saving)");
+    if (!silent) toast(ok ? t("Quote {n} saved", { n: Q.number }) : t("Quote {n} kept for this session only (this browser blocks saving)", { n: Q.number }));
     return ok;
   }
   $("saveBtn").addEventListener("click", function () { saveQuote(false); });
@@ -1058,33 +1438,33 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
   var newArmed = false;
   $("newQuote").addEventListener("click", function () {
     if (dirty && !isEmpty() && !newArmed) {
-      newArmed = true; $("newQuote").textContent = "Discard changes?";
-      setTimeout(function () { newArmed = false; $("newQuote").textContent = "New quote"; }, 4000);
-      setStatus("This quote has unsaved changes. Click again to start a new one anyway, or save it first.");
+      newArmed = true; $("newQuote").textContent = t("Discard changes?");
+      setTimeout(function () { newArmed = false; $("newQuote").textContent = t("New quote"); }, 4000);
+      setStatus(t("This quote has unsaved changes. Click again to start a new one anyway, or save it first."));
       return;
     }
-    newArmed = false; $("newQuote").textContent = "New quote";
+    newArmed = false; $("newQuote").textContent = t("New quote");
     Q = blankQuote(Q.type); dirty = false; persistDraft(); fillInputs(); render(); hideEmailBox(); setStatus("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  $("loadExample").addEventListener("click", function () { Q = exampleQuote(Q.type); dirty = true; persistDraft(); fillInputs(); render(); toast("Example loaded. Change any field to see the totals update."); });
+  $("loadExample").addEventListener("click", function () { Q = exampleQuote(Q.type); dirty = true; persistDraft(); fillInputs(); render(); toast(t("Example loaded. Change any field to see the totals update.")); });
 
   // ---------- saved quotes dialog ----------
   var delArmed = null;
   function renderSaved() {
     var q = $("savedSearch").value.trim().toLowerCase();
     var list = quotes.slice().sort(function (a, b) { return (b.updatedAt || "").localeCompare(a.updatedAt || ""); })
-      .filter(function (x) { return !q || [x.number, x.type === "sale" ? "sale sales" : "rental", x.customer.name, x.customer.company, x.customer.site].join(" ").toLowerCase().indexOf(q) >= 0; });
+      .filter(function (x) { return !q || [x.number, x.type === "sale" ? "sale sales vente" : "rental location", x.customer.name, x.customer.company, x.customer.site].join(" ").toLowerCase().indexOf(q) >= 0; });
     $("savedDirty").hidden = !(dirty && !isEmpty());
-    if (!quotes.length) { $("savedList").innerHTML = '<div class="empty"><b>No saved quotes yet</b>Quotes you save appear here, in this browser, so you can reopen, copy or update them.</div>'; return; }
-    if (!list.length) { $("savedList").innerHTML = '<div class="empty"><b>No matches</b>Try a quote number, customer or company.</div>'; return; }
+    if (!quotes.length) { $("savedList").innerHTML = '<div class="empty"><b>' + esc(t("No saved quotes yet")) + '</b>' + esc(t("Quotes you save appear here, in this browser, so you can reopen, copy or update them.")) + '</div>'; return; }
+    if (!list.length) { $("savedList").innerHTML = '<div class="empty"><b>' + esc(t("No matches")) + '</b>' + esc(t("Try a quote number, customer or company.")) + '</div>'; return; }
     $("savedList").innerHTML = list.map(function (x) {
-      var who = x.customer.company || x.customer.name || "No customer name";
-      var meta = [x.number, x.customer.company && x.customer.name ? x.customer.name : "", x.customer.site, "Updated " + (x.updatedAt ? new Date(x.updatedAt).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) : "")].filter(Boolean).join(" · ");
-      return '<div class="saved-item"><div class="who"><b>' + esc(who) + '</b> ' + (x.type === "sale" ? '<span class="pill pill-red">Sale</span>' : '<span class="pill pill-ink">Rental</span>') + ' <span class="tot">' + esc(money(x.total || 0)) + '</span><div class="meta">' + esc(meta) + '</div></div>' +
-        '<div class="acts"><button class="btn btn-black btn-sm" data-open="' + esc(x.id) + '">Open</button>' +
-        '<button class="btn btn-outline btn-sm" data-dup="' + esc(x.id) + '">Copy as new</button>' +
-        '<button class="btn btn-ghost btn-sm" data-del="' + esc(x.id) + '">' + (delArmed === x.id ? "Confirm delete" : "Delete") + '</button></div></div>';
+      var who = x.customer.company || x.customer.name || t("No customer name");
+      var meta = [x.number, x.customer.company && x.customer.name ? x.customer.name : "", x.customer.site, x.updatedAt ? t("Updated {d}", { d: shortDate(x.updatedAt, true) }) : ""].filter(Boolean).join(" · ");
+      return '<div class="saved-item"><div class="who"><b>' + esc(who) + '</b> ' + (x.type === "sale" ? '<span class="pill pill-red">' + esc(t("Sale")) + '</span>' : '<span class="pill pill-ink">' + esc(t("Rental")) + '</span>') + ' <span class="tot">' + esc(money(x.total || 0)) + '</span><div class="meta">' + esc(meta) + '</div></div>' +
+        '<div class="acts"><button class="btn btn-black btn-sm" data-open="' + esc(x.id) + '">' + esc(t("Open")) + '</button>' +
+        '<button class="btn btn-outline btn-sm" data-dup="' + esc(x.id) + '">' + esc(t("Copy as new")) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-del="' + esc(x.id) + '">' + esc(delArmed === x.id ? t("Confirm delete") : t("Delete")) + '</button></div></div>';
     }).join("");
   }
   $("openSaved").addEventListener("click", function () { delArmed = null; $("savedSearch").value = ""; renderSaved(); $("savedDlg").showModal(); });
@@ -1096,115 +1476,122 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
     var rec = quotes.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
     if (b.hasAttribute("data-open")) {
       Q = normalize(clone(rec)); delete Q.total; dirty = false; persistDraft(); fillInputs(); render(); hideEmailBox();
-      $("savedDlg").close(); toast("Opened " + rec.number);
+      $("savedDlg").close(); toast(t("Opened {n}", { n: rec.number }));
     } else if (b.hasAttribute("data-dup")) {
       Q = normalize(clone(rec)); delete Q.total; Q.id = uid(); Q.number = ""; Q.createdAt = null; Q.updatedAt = null;
       Q.quoteDate = today(); Q.validUntil = addDays(Q.quoteDate, 30); Q.validAuto = true;
       dirty = true; persistDraft(); fillInputs(); render(); hideEmailBox();
-      $("savedDlg").close(); toast("Copied " + rec.number + " into a new quote. Save it to give it a number.");
+      $("savedDlg").close(); toast(t("Copied {n} into a new quote. Save it to give it a number.", { n: rec.number }));
     } else if (b.hasAttribute("data-del")) {
       if (delArmed !== id) { delArmed = id; renderSaved(); return; }
       quotes = quotes.filter(function (x) { return x.id !== id; }); store(KEY.quotes, quotes);
       if (Q.id === id) { Q.number = ""; dirty = true; persistDraft(); render(); }
-      delArmed = null; renderSaved(); renderSavedCount(); toast("Deleted " + rec.number);
+      delArmed = null; renderSaved(); renderSavedCount(); toast(t("Deleted {n}", { n: rec.number }));
     }
   });
 
   // ---------- quote document ----------
-  var TERMS = [
-    "This agreement will commence on the day equipment is delivered to the customer's premises and terminate upon removal of equipment from the premises in good condition.",
-    "The customer agrees not to remove or permit the removal of any fence or accessories from the job location without prior written consent from Battlefield Equipment Rentals.",
-    "The customer agrees to exercise care in the use and handling of equipment and will be responsible for any damages to fence and accessories. The customer is responsible for the replacement cost of the fence and accessories if complete loss occurs, including fire and theft. Replacement cost of a standard fence panel is $250.00, top clip $24.00 and base $45.00.",
-    "The customer assumes all risk and liability for injury to any person or damage to any property arising from the use, condition, possession or storage of the rental equipment. The customer will indemnify, defend and hold harmless Battlefield Equipment Rentals, its agents and employees for all claims, losses or damages relating to the use of equipment.",
-    "The customer agrees to maintain personal injury, property damage and general liability insurance insuring the interest of Battlefield Equipment Rentals, the Lessee, and their authorized agents and employees. The policy will be for primary coverage and will have limits acceptable to Battlefield Equipment Rentals. Upon request by Battlefield Equipment Rentals, the Lessee shall deliver a certificate evidencing such insurance coverage.",
-    "Battlefield Equipment Rentals hereby accepts the customer's order for the equipment and services, but such acceptance is expressly conditional upon acceptance of the conditions set forth herein. In the event the agreement is not signed, payment against any invoices shall constitute agreement to these terms.",
-    "This quotation is not an invoice. All applicable taxes are extra. All prices are net; no further discounts apply."
-  ];
-  function docRows(lines, title, note, sub) {
+  // Rental agreement terms. Keep the English and French lists in step.
+  var TERMS = {
+    en: [
+      "This agreement will commence on the day equipment is delivered to the customer's premises and terminate upon removal of equipment from the premises in good condition.",
+      "The customer agrees not to remove or permit the removal of any fence or accessories from the job location without prior written consent from Battlefield Equipment Rentals.",
+      "The customer agrees to exercise care in the use and handling of equipment and will be responsible for any damages to fence and accessories. The customer is responsible for the replacement cost of the fence and accessories if complete loss occurs, including fire and theft. Replacement cost of a standard fence panel is $250.00, top clip $24.00 and base $45.00.",
+      "The customer assumes all risk and liability for injury to any person or damage to any property arising from the use, condition, possession or storage of the rental equipment. The customer will indemnify, defend and hold harmless Battlefield Equipment Rentals, its agents and employees for all claims, losses or damages relating to the use of equipment.",
+      "The customer agrees to maintain personal injury, property damage and general liability insurance insuring the interest of Battlefield Equipment Rentals, the Lessee, and their authorized agents and employees. The policy will be for primary coverage and will have limits acceptable to Battlefield Equipment Rentals. Upon request by Battlefield Equipment Rentals, the Lessee shall deliver a certificate evidencing such insurance coverage.",
+      "Battlefield Equipment Rentals hereby accepts the customer's order for the equipment and services, but such acceptance is expressly conditional upon acceptance of the conditions set forth herein. In the event the agreement is not signed, payment against any invoices shall constitute agreement to these terms.",
+      "This quotation is not an invoice. All applicable taxes are extra. All prices are net; no further discounts apply."
+    ],
+    fr: [
+      "La présente entente prend effet le jour où l’équipement est livré sur les lieux du client et prend fin lorsque l’équipement est retiré des lieux en bon état.",
+      "Le client s’engage à ne pas retirer ni permettre que soient retirés une clôture ou des accessoires du chantier sans le consentement écrit préalable de Location d’équipement Battlefield.",
+      "Le client s’engage à faire preuve de prudence dans l’utilisation et la manutention de l’équipement et est responsable de tout dommage causé à la clôture et aux accessoires. En cas de perte totale, y compris par incendie ou vol, le client assume le coût de remplacement de la clôture et des accessoires. Le coût de remplacement est de 250,00 $ pour un panneau de clôture standard, de 24,00 $ pour une attache supérieure et de 45,00 $ pour une base.",
+      "Le client assume tous les risques et toute la responsabilité à l’égard des blessures subies par quiconque et des dommages causés à tout bien découlant de l’utilisation, de l’état, de la possession ou de l’entreposage de l’équipement loué. Le client s’engage à indemniser et à défendre Location d’équipement Battlefield, ses mandataires et ses employés, et à les tenir indemnes de toute réclamation, perte ou de tout dommage liés à l’utilisation de l’équipement.",
+      "Le client s’engage à maintenir une assurance responsabilité civile générale couvrant les dommages corporels et matériels, qui protège les intérêts de Location d’équipement Battlefield, du locataire ainsi que de leurs mandataires et employés autorisés. La police doit offrir une couverture de premier rang et comporter des limites jugées acceptables par Location d’équipement Battlefield. À la demande de Location d’équipement Battlefield, le locataire doit remettre un certificat attestant cette couverture d’assurance.",
+      "Location d’équipement Battlefield accepte par les présentes la commande d’équipement et de services du client; cette acceptation est toutefois expressément conditionnelle à l’acceptation des conditions énoncées aux présentes. Si l’entente n’est pas signée, le paiement de toute facture vaut acceptation des présentes conditions.",
+      "La présente soumission n’est pas une facture. Toutes les taxes applicables sont en sus. Tous les prix sont nets; aucun autre escompte ne s’applique."
+    ]
+  };
+  var BRAND = function () { return t("Battlefield Equipment Rentals"); };
+  // Part heading, e.g. "Part A: Monthly fence rental charge" / "Partie A : Frais mensuels de location de clôtures"
+  function partTitle(x, title) { return t("Part {x}: {title}", { x: x, title: t(title) }); }
+  function docRows(lines, x, title, note, sub) {
     var used = lines.filter(function (l) { return l.amt > 0 || l.qty > 0; });
-    var h = '<tr class="part"><td colspan="4">' + esc(title) + '</td></tr>';
-    if (note) h += '<tr class="part-note"><td colspan="4">' + esc(note) + '</td></tr>';
-    if (!used.length) h += '<tr class="none"><td colspan="4">Not included</td></tr>';
+    var h = '<tr class="part"><td colspan="4">' + esc(partTitle(x, title)) + '</td></tr>';
+    if (note) h += '<tr class="part-note"><td colspan="4">' + esc(t(note)) + '</td></tr>';
+    if (!used.length) h += '<tr class="none"><td colspan="4">' + esc(t("Not included")) + '</td></tr>';
     used.forEach(function (l) {
-      var qty = int(l.qty) + " " + (l.unit || "") + (l.periods ? " × " + l.periods + (l.periods === 1 ? " period" : " periods") : "");
+      var qty = int(l.qty) + " " + (l.unit || "") + (l.periods ? " × " + l.periods + " " + pl(l.periods, "period", "periods") : "");
       h += '<tr class="avoid"><td class="it">' + esc(l.name) + '</td><td class="rt">' + esc(l.rateText) + '</td><td class="r q">' + esc(qty) + '</td><td class="r">' + esc(money(l.amt)) + '</td></tr>';
     });
-    h += '<tr class="sub"><td colspan="3" class="r">' + esc(title.split(":")[0]) + ' total</td><td class="r">' + esc(money(sub)) + '</td></tr>';
+    h += '<tr class="sub"><td colspan="3" class="r">' + esc(t("Part {x} total", { x: x })) + '</td><td class="r">' + esc(money(sub)) + '</td></tr>';
     return h;
   }
   function termsPage(r) {
-    return '<div class="qd"><div class="qd-sheet"><div class="qd-terms"><h2>Fence rental agreement: terms and conditions</h2><ol>' + TERMS.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ol>' +
-      '<div class="qd-sign avoid"><div>Customer signature</div><div>Customer name</div><div>Date</div></div></div>' +
-      '<div class="qd-foot avoid"><span><b>Battlefield Equipment Rentals</b> · BattlefieldEquipment.ca</span><span>' + esc([r.name, r.mobile || r.phone, r.email].filter(Boolean).join(" · ")) + '</span></div>' +
+    return '<div class="qd"><div class="qd-sheet"><div class="qd-terms"><h2>' + esc(t("Fence rental agreement: terms and conditions")) + '</h2><ol>' + TERMS[lang].map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ol>' +
+      '<div class="qd-sign avoid"><div>' + esc(t("Customer signature")) + '</div><div>' + esc(t("Customer name")) + '</div><div>' + esc(t("Date")) + '</div></div></div>' +
+      '<div class="qd-foot avoid"><span><b>' + esc(BRAND()) + '</b> · BattlefieldEquipment.ca</span><span>' + esc([r.name, r.mobile || r.phone, r.email].filter(Boolean).join(" · ")) + '</span></div>' +
       '</div></div>';
   }
-  function saleRows(lines, title, sub, noQty) {
+  function saleRows(lines, x, title, sub, noQty) {
     var used = lines.filter(function (l) { return l.custom ? l.used : (l.amt > 0 || l.qty > 0); });
-    var h = '<tr class="part"><td colspan="4">' + esc(title) + '</td></tr>';
-    if (!used.length) h += '<tr class="none"><td colspan="4">Not included</td></tr>';
+    var h = '<tr class="part"><td colspan="4">' + esc(partTitle(x, title)) + '</td></tr>';
+    if (!used.length) h += '<tr class="none"><td colspan="4">' + esc(t("Not included")) + '</td></tr>';
     used.forEach(function (l) {
       var qty = noQty ? "" : int(l.qty) + (l.unit ? " " + l.unit : "");
-      var rate = noQty ? l.rateText : money(l.rate) + " each";
-      h += '<tr class="avoid"><td class="it">' + esc(l.name || "Additional item") + '</td><td class="rt">' + esc(rate) + '</td><td class="r q">' + esc(qty) + '</td><td class="r">' + esc(money(l.amt)) + '</td></tr>';
+      var rate = noQty ? l.rateText : t("{p} each", { p: money(l.rate) });
+      h += '<tr class="avoid"><td class="it">' + esc(l.name || t("Additional item")) + '</td><td class="rt">' + esc(rate) + '</td><td class="r q">' + esc(qty) + '</td><td class="r">' + esc(money(l.amt)) + '</td></tr>';
     });
-    h += '<tr class="sub"><td colspan="3" class="r">' + esc(title.split(":")[0]) + ' total</td><td class="r">' + esc(money(sub)) + '</td></tr>';
+    h += '<tr class="sub"><td colspan="3" class="r">' + esc(t("Part {x} total", { x: x })) + '</td><td class="r">' + esc(money(sub)) + '</td></tr>';
     return h;
+  }
+  // Top of the first page: logo, title, customer and rep blocks. Shared by rental and sales quotes.
+  function docHead(titleHtml) {
+    var r = rep || {}, c = Q.customer;
+    var repLines = [r.title, r.branch ? t("{b} branch", { b: r.branch }) : ""].filter(Boolean).join(", ");
+    var contact = [r.phone ? t("Office {p}", { p: r.phone }) : "", r.mobile ? t("Mobile {p}", { p: r.mobile }) : ""].filter(Boolean).join(" · ");
+    var custLines = [c.company && c.name ? c.company : "", c.site, c.phone ? t("Phone {p}", { p: c.phone }) : "", c.email].filter(Boolean);
+    return '<div class="qd-top"><img class="qd-logo" src="' + LOGO_PNG + '" alt="' + esc(BRAND()) + '"><div class="qd-title"><h1>' + titleHtml + '</h1>' +
+      '<div>' + esc(t("Quote")) + ' <b>' + esc(Q.number || t("DRAFT")) + '</b> · ' + esc(longDate(Q.quoteDate)) + '</div></div></div>' +
+      '<div class="qd-parties"><div class="qd-party"><div class="qd-k">' + esc(t("Prepared for")) + '</div><div class="nm">' + esc(c.name || c.company || t("Customer")) + '</div>' +
+      custLines.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + '</div>' +
+      '<div class="qd-party"><div class="qd-k">' + esc(t("Your Battlefield contact")) + '</div><div class="nm">' + esc(r.name || BRAND()) + '</div>' +
+      (repLines ? "<div>" + esc(repLines) + "</div>" : "") + (contact ? "<div>" + esc(contact) + "</div>" : "") + (r.email ? "<div>" + esc(r.email) + "</div>" : "") + '<div>BattlefieldEquipment.ca</div></div></div>';
+  }
+  function fact(label, value) { return '<div>' + esc(t(label)) + '<b>' + esc(value) + '</b></div>'; }
+  function docTail(k, notesHtml, boxRows) {
+    return '<div class="qd-totals avoid"><div class="qd-notes">' + notesHtml + '</div>' +
+      '<div class="qd-box">' + boxRows.map(function (b) { return '<div class="r"><span>' + esc(t("Total Part {x}", { x: b[0] })) + '</span><b>' + esc(money(b[1])) + '</b></div>'; }).join("") +
+      '<div class="grand"><span>' + esc(t("Total estimated cost*")) + '</span><span>' + esc(money(k.total)) + '</span></div><div class="panels"><span>' + esc(t("Total fence panels")) + '</span><b>' + esc(int(k.panels)) + '</b></div></div></div>' +
+      '<div class="qd-disc avoid">' + esc(t("*THIS IS NOT AN INVOICE · ALL APPLICABLE TAXES ARE EXTRA · ALL PRICES ARE NET · NO FURTHER DISCOUNTS")) + '</div>' +
+      '<div class="qd-valid">' + t("This quotation is valid until <b>{d}</b>.", { d: esc(longDate(Q.validUntil) || t("30 days from the quote date")) }) + '</div>' +
+      (Q.notes ? '<div class="qd-cnotes avoid"><b>' + esc(t("Notes")) + '</b>\n' + esc(Q.notes) + '</div>' : "");
   }
   function buildSaleDoc() {
     var k = compute(Q), r = rep || {}, c = Q.customer;
-    var repLines = [r.title, r.branch ? r.branch + " branch" : ""].filter(Boolean).join(", ");
-    var contact = [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" · ");
-    var custLines = [c.company && c.name ? c.company : "", c.site, c.phone ? "Phone " + c.phone : "", c.email].filter(Boolean);
     return '<div class="qd"><div class="qd-sheet">' +
-      '<div class="qd-top"><img class="qd-logo" src="' + LOGO_PNG + '" alt="Battlefield Equipment Rentals"><div class="qd-title"><h1>Temporary Fencing<br>Sales Quotation</h1>' +
-      '<div>Quote <b>' + esc(Q.number || "DRAFT") + '</b> · ' + esc(longDate(Q.quoteDate)) + '</div></div></div>' +
-      '<div class="qd-parties"><div class="qd-party"><div class="qd-k">Prepared for</div><div class="nm">' + esc(c.name || c.company || "Customer") + '</div>' +
-      custLines.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + '</div>' +
-      '<div class="qd-party"><div class="qd-k">Your Battlefield contact</div><div class="nm">' + esc(r.name || "Battlefield Equipment Rentals") + '</div>' +
-      (repLines ? "<div>" + esc(repLines) + "</div>" : "") + (contact ? "<div>" + esc(contact) + "</div>" : "") + (r.email ? "<div>" + esc(r.email) + "</div>" : "") + '<div>BattlefieldEquipment.ca</div></div></div>' +
-      '<div class="qd-facts" style="grid-template-columns:1.6fr 1fr 1fr 1fr"><div>Jobsite<b>' + esc(c.site || "To be confirmed") + '</b></div><div>Est. delivery<b>' + esc(Q.deliveryDate ? longDate(Q.deliveryDate) : "To be confirmed") + '</b></div><div>Fence panels<b>' + esc(int(k.panels)) + '</b></div><div>Valid until<b>' + esc(longDate(Q.validUntil) || "30 days") + '</b></div></div>' +
-      '<table><colgroup><col style="width:44%"><col style="width:22%"><col style="width:19%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Unit price</th><th class="r">Quantity</th><th class="r">Amount</th></tr></thead><tbody>' +
-      saleRows(k.A.concat(k.custom), "Part A: Fence sales", k.subA) +
-      saleRows(k.B, "Part B: Delivery", k.subB, true) +
+      docHead(t("Temporary Fencing<br>Sales Quotation")) +
+      '<div class="qd-facts" style="grid-template-columns:1.6fr 1fr 1fr 1fr">' + fact("Jobsite", c.site || t("To be confirmed")) + fact("Est. delivery", Q.deliveryDate ? longDate(Q.deliveryDate) : t("To be confirmed")) + fact("Fence panels", int(k.panels)) + fact("Valid until", longDate(Q.validUntil) || t("30 days")) + '</div>' +
+      '<table><colgroup><col style="width:44%"><col style="width:22%"><col style="width:19%"><col style="width:15%"></colgroup><thead><tr><th>' + esc(t("Item")) + '</th><th>' + esc(t("Unit price")) + '</th><th class="r">' + esc(t("Quantity")) + '</th><th class="r">' + esc(t("Amount")) + '</th></tr></thead><tbody>' +
+      saleRows(k.A.concat(k.custom), "A", "Fence sales", k.subA) +
+      saleRows(k.B, "B", "Delivery", k.subB, true) +
       '</tbody></table>' +
-      '<div class="qd-totals avoid"><div class="qd-notes"><p><b>Delivery is drop off only.</b> Set up is not included.</p></div>' +
-      '<div class="qd-box"><div class="r"><span>Total Part A</span><b>' + esc(money(k.subA)) + '</b></div><div class="r"><span>Total Part B</span><b>' + esc(money(k.subB)) + '</b></div>' +
-      '<div class="grand"><span>Total estimated cost*</span><span>' + esc(money(k.total)) + '</span></div><div class="panels"><span>Total fence panels</span><b>' + esc(int(k.panels)) + '</b></div></div></div>' +
-      '<div class="qd-disc avoid">*THIS IS NOT AN INVOICE · ALL APPLICABLE TAXES ARE EXTRA · ALL PRICES ARE NET · NO FURTHER DISCOUNTS</div>' +
-      '<div class="qd-valid">This quotation is valid until <b>' + esc(longDate(Q.validUntil) || "30 days from the quote date") + '</b>.</div>' +
-      (Q.notes ? '<div class="qd-cnotes avoid"><b>Notes</b>\n' + esc(Q.notes) + '</div>' : "") +
+      docTail(k, '<p>' + t("<b>Delivery is drop off only.</b> Set up is not included.") + '</p>', [["A", k.subA], ["B", k.subB]]) +
       '</div></div>' + termsPage(r);
   }
   function buildDoc() {
     if (Q.type === "sale") return buildSaleDoc();
     var k = compute(Q), r = rep || {}, c = Q.customer;
-    var repLines = [r.title, r.branch ? r.branch + " branch" : ""].filter(Boolean).join(", ");
-    var contact = [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" · ");
-    var custLines = [c.company && c.name ? c.company : "", c.site, c.phone ? "Phone " + c.phone : "", c.email].filter(Boolean);
-    var h = '<div class="qd"><div class="qd-sheet">' +
-      '<div class="qd-top"><img class="qd-logo" src="' + LOGO_PNG + '" alt="Battlefield Equipment Rentals"><div class="qd-title"><h1>Temporary Fencing<br>Rental Quotation</h1>' +
-      '<div>Quote <b>' + esc(Q.number || "DRAFT") + '</b> · ' + esc(longDate(Q.quoteDate)) + '</div></div></div>' +
-      '<div class="qd-parties"><div class="qd-party"><div class="qd-k">Prepared for</div><div class="nm">' + esc(c.name || c.company || "Customer") + '</div>' +
-      custLines.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + '</div>' +
-      '<div class="qd-party"><div class="qd-k">Your Battlefield contact</div><div class="nm">' + esc(r.name || "Battlefield Equipment Rentals") + '</div>' +
-      (repLines ? "<div>" + esc(repLines) + "</div>" : "") + (contact ? "<div>" + esc(contact) + "</div>" : "") + (r.email ? "<div>" + esc(r.email) + "</div>" : "") + '<div>BattlefieldEquipment.ca</div></div></div>' +
-      '<div class="qd-facts"><div>Jobsite<b>' + esc(c.site || "To be confirmed") + '</b></div><div>Est. delivery<b>' + esc(Q.deliveryDate ? longDate(Q.deliveryDate) : "To be confirmed") + '</b></div><div>Rental term<b>' + esc(k.periods + " × 28 days") + '</b></div><div>Fence<b>' + esc(int(k.totalLF) + " LF · " + int(k.panels) + " panels") + '</b></div><div>Valid until<b>' + esc(longDate(Q.validUntil) || "30 days") + '</b></div></div>' +
-      '<table><colgroup><col style="width:36%"><col style="width:30%"><col style="width:19%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Rate</th><th class="r">Quantity</th><th class="r">Amount</th></tr></thead><tbody>' +
-      docRows(k.A, "Part A: Monthly fence rental charge", "Temporary fencing comes with all bases, clips, gates and castors necessary, as per customer request.", k.subA) +
-      docRows(k.B, "Part B: Set up & take down / drop off & pick up", "The set up & take down or drop off & pick up charge rounds up to $500 when under $500. Additional trips to your site are subject to a minimum mobilization fee of $250 (one-way).", k.subB) +
-      docRows(k.C, "Part C: Add-ons (sale & rent)", k.sandReq ? "When Battlefield sets up privacy screening, a sandbag must be purchased for every screened panel." : "", k.subC) +
+    return '<div class="qd"><div class="qd-sheet">' +
+      docHead(t("Temporary Fencing<br>Rental Quotation")) +
+      '<div class="qd-facts">' + fact("Jobsite", c.site || t("To be confirmed")) + fact("Est. delivery", Q.deliveryDate ? longDate(Q.deliveryDate) : t("To be confirmed")) + fact("Rental term", t("{n} × 28 days", { n: k.periods })) + fact("Fence", t("{lf} LF · {p} panels", { lf: int(k.totalLF), p: int(k.panels) })) + fact("Valid until", longDate(Q.validUntil) || t("30 days")) + '</div>' +
+      '<table><colgroup><col style="width:36%"><col style="width:30%"><col style="width:19%"><col style="width:15%"></colgroup><thead><tr><th>' + esc(t("Item")) + '</th><th>' + esc(t("Rate")) + '</th><th class="r">' + esc(t("Quantity")) + '</th><th class="r">' + esc(t("Amount")) + '</th></tr></thead><tbody>' +
+      docRows(k.A, "A", "Monthly fence rental charge", "Temporary fencing comes with all bases, clips, gates and castors necessary, as per customer request.", k.subA) +
+      docRows(k.B, "B", "Set up & take down / drop off & pick up", "The set up & take down or drop off & pick up charge rounds up to $500 when under $500. Additional trips to your site are subject to a minimum mobilization fee of $250 (one-way).", k.subB) +
+      docRows(k.C, "C", "Add-ons (sale & rent)", k.sandReq ? "When Battlefield sets up privacy screening, a sandbag must be purchased for every screened panel." : "", k.subC) +
       '</tbody></table>' +
-      '<div class="qd-totals avoid"><div class="qd-notes"><p><b>Rates per 28-day period</b> apply to fence, clamp, brace and flexbase rentals. Barrier rentals are billed monthly, one month per 28-day period.</p><p>Replacement cost if lost or damaged beyond repair: fence panel $250.00, top clip $24.00, base $45.00.</p></div>' +
-      '<div class="qd-box"><div class="r"><span>Total Part A</span><b>' + esc(money(k.subA)) + '</b></div><div class="r"><span>Total Part B</span><b>' + esc(money(k.subB)) + '</b></div><div class="r"><span>Total Part C</span><b>' + esc(money(k.subC)) + '</b></div>' +
-      '<div class="grand"><span>Total estimated cost*</span><span>' + esc(money(k.total)) + '</span></div><div class="panels"><span>Total fence panels</span><b>' + esc(int(k.panels)) + '</b></div></div></div>' +
-      '<div class="qd-disc avoid">*THIS IS NOT AN INVOICE · ALL APPLICABLE TAXES ARE EXTRA · ALL PRICES ARE NET · NO FURTHER DISCOUNTS</div>' +
-      '<div class="qd-valid">This quotation is valid until <b>' + esc(longDate(Q.validUntil) || "30 days from the quote date") + '</b>.</div>' +
-      (Q.notes ? '<div class="qd-cnotes avoid"><b>Notes</b>\n' + esc(Q.notes) + '</div>' : "") +
-      '</div></div><div class="qd"><div class="qd-sheet"><div class="qd-terms"><h2>Fence rental agreement: terms and conditions</h2><ol>' + TERMS.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ol>' +
-      '<div class="qd-sign avoid"><div>Customer signature</div><div>Customer name</div><div>Date</div></div></div>' +
-      '<div class="qd-foot avoid"><span><b>Battlefield Equipment Rentals</b> · BattlefieldEquipment.ca</span><span>' + esc([r.name, r.mobile || r.phone, r.email].filter(Boolean).join(" · ")) + '</span></div>' +
-      '</div></div>';
-    return h;
+      docTail(k, '<p>' + t("<b>Rates per 28-day period</b> apply to fence, clamp, brace and flexbase rentals. Barrier rentals are billed monthly, one month per 28-day period.") + '</p><p>' + esc(t("Replacement cost if lost or damaged beyond repair: fence panel $250.00, top clip $24.00, base $45.00.")) + '</p>', [["A", k.subA], ["B", k.subB], ["C", k.subC]]) +
+      '</div></div>' + termsPage(r);
   }
 
   // ---------- preview ----------
@@ -1218,7 +1605,7 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
   if (window.claude && typeof window.claude.use === "function") {
     window.claude.use("downloads").then(function (d) { downloads = d; }).catch(function () { downloads = null; });
   }
-  function fileName() { return ("Battlefield Fence " + (Q.type === "sale" ? "Sales " : "") + "Quote " + (Q.number || "Draft") + (Q.customer.company || Q.customer.name ? " - " + (Q.customer.company || Q.customer.name) : "")).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".pdf"; }
+  function fileName() { return ((Q.type === "sale" ? t("Battlefield Fence Sales Quote") : t("Battlefield Fence Quote")) + " " + (Q.number || t("Draft")) + (Q.customer.company || Q.customer.name ? " - " + (Q.customer.company || Q.customer.name) : "")).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".pdf"; }
   var busy = false;
   // Letter page, 0.45in side/top margins, 0.5in bottom. The quote sheet is laid out 728px wide
   // and every captured image is placed at exactly the printable width, so nothing can run off the right edge.
@@ -1278,34 +1665,34 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
       var n = pdf.getNumberOfPages();
       for (var p = 1; p <= n; p++) {
         pdf.setPage(p); pdf.setFont("helvetica", "normal"); pdf.setFontSize(7.5); pdf.setTextColor(110, 110, 110);
-        pdf.text("Battlefield Equipment Rentals · Quote " + (Q.number || "Draft"), PAGE.ml, PAGE.h - 0.3);
-        pdf.text("Page " + p + " of " + n, PAGE.w - PAGE.mr, PAGE.h - 0.3, { align: "right" });
+        pdf.text(BRAND() + " · " + t("Quote") + " " + (Q.number || t("Draft")), PAGE.ml, PAGE.h - 0.3);
+        pdf.text(t("Page {p} of {n}", { p: p, n: n }), PAGE.w - PAGE.mr, PAGE.h - 0.3, { align: "right" });
       }
       return pdf;
     }).then(function (pdf) { host.remove(); return pdf; }, function (e) { host.remove(); throw e; });
   }
   function makePdf() {
     if (busy) return;
-    if (typeof window.html2canvas !== "function" || !window.jspdf || !window.jspdf.jsPDF) { setStatus("The PDF tool didn't load. Check your connection and reload the page."); return; }
+    if (typeof window.html2canvas !== "function" || !window.jspdf || !window.jspdf.jsPDF) { setStatus(t("The PDF tool didn't load. Check your connection and reload the page.")); return; }
     if (!Q.number || dirty) saveQuote(true);
-    busy = true; setPdfBusy(true); setStatus("Building the PDF...");
+    busy = true; setPdfBusy(true); setStatus(t("Building the PDF..."));
     var name = fileName();
     var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
     ready.then(buildPdfBlob).then(function (pdf) {
       if (downloads) {
-        return downloads.save({ filename: name, data: pdf.output("blob") }).then(function () { setStatus("PDF saved: " + name); },
+        return downloads.save({ filename: name, data: pdf.output("blob") }).then(function () { setStatus(t("PDF saved: {f}", { f: name })); },
           function (err) {
             var c = err && err.code;
-            if (c === "declined") setStatus("Download cancelled.");
-            else if (c === "rate_limited") setStatus("A download prompt is already open. Finish it, then try again.");
-            else setStatus("Downloads aren't available in this view. Open the quote builder in your browser to download.");
+            if (c === "declined") setStatus(t("Download cancelled."));
+            else if (c === "rate_limited") setStatus(t("A download prompt is already open. Finish it, then try again."));
+            else setStatus(t("Downloads aren't available in this view. Open the quote builder in your browser to download."));
           });
       }
-      pdf.save(name); setStatus("PDF saved: " + name);
-    }).catch(function () { setStatus("Something went wrong building the PDF. Try again."); })
+      pdf.save(name); setStatus(t("PDF saved: {f}", { f: name }));
+    }).catch(function () { setStatus(t("Something went wrong building the PDF. Try again.")); })
       .then(function () { busy = false; setPdfBusy(false); });
   }
-  function setPdfBusy(b) { ["pdfBtn", "pdfBtn2"].forEach(function (id) { $(id).disabled = b; $(id).textContent = b ? "Building PDF..." : "Download PDF"; }); }
+  function setPdfBusy(b) { ["pdfBtn", "pdfBtn2"].forEach(function (id) { $(id).disabled = b; $(id).textContent = b ? t("Building PDF...") : t("Download PDF"); }); }
   $("pdfBtn").addEventListener("click", makePdf);
   $("pdfBtn2").addEventListener("click", makePdf);
 
@@ -1313,49 +1700,43 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
   function emailParts(k) {
     if (Q.type === "sale") return saleEmailParts(k);
     var r = rep || {}, c = Q.customer;
-    var subject = "Temporary fence rental quote " + (Q.number || "") + (c.company ? " - " + c.company : (c.site ? " - " + c.site : ""));
+    var subject = t("Temporary fence rental quote {n}", { n: Q.number || "" }).trim() + (c.company ? " - " + c.company : (c.site ? " - " + c.site : ""));
     var first = (c.name || "").split(/\s+/)[0];
     var body = [
-      "Hi" + (first ? " " + first : "") + ",",
+      t("Hi{name},", { name: first ? " " + first : "" }),
       "",
-      "Thanks for the opportunity to quote your temporary fencing" + (c.site ? " at " + c.site : "") + ". Your quote " + (Q.number || "") + " is attached.",
+      t("Thanks for the opportunity to quote your temporary fencing{site}. Your quote {n} is attached.", { site: c.site ? t(" at {s}", { s: c.site }) : "", n: Q.number || "" }),
       "",
-      "Total estimated cost: " + money(k.total) + " (taxes extra)",
-      "Fence: " + int(k.totalLF) + " linear ft (" + int(k.panels) + " panels) for " + k.periods + " x 28-day " + (k.periods === 1 ? "period" : "periods"),
-      Q.deliveryDate ? "Estimated delivery: " + longDate(Q.deliveryDate) : "",
-      "This quote is valid until " + (longDate(Q.validUntil) || "30 days from today") + ".",
+      t("Total estimated cost: {t} (taxes extra)", { t: money(k.total) }),
+      t("Fence: {lf} linear ft ({p} panels) for {n} x 28-day {periods}", { lf: int(k.totalLF), p: int(k.panels), n: k.periods, periods: pl(k.periods, "period", "periods") }),
+      Q.deliveryDate ? t("Estimated delivery: {d}", { d: longDate(Q.deliveryDate) }) : "",
+      t("This quote is valid until {d}.", { d: longDate(Q.validUntil) || t("30 days from today") }),
       "",
-      "Let me know if you have any questions or you're ready to book.",
-      "",
-      r.name || "",
-      [r.title, "Battlefield Equipment Rentals"].filter(Boolean).join(", "),
-      r.branch || "",
-      [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" | "),
-      r.email || "",
-      "BattlefieldEquipment.ca"
-    ].filter(function (l, i, a) { return !(l === "" && i > 9 && a[i - 1] === ""); }).join("\n").replace(/\n{3,}/g, "\n\n");
+      t("Let me know if you have any questions or you're ready to book."),
+      ""
+    ].concat(signature(r)).filter(function (l, i, a) { return !(l === "" && i > 9 && a[i - 1] === ""); }).join("\n").replace(/\n{3,}/g, "\n\n");
     return { to: c.email || "", subject: subject, body: body };
   }
   function signature(r) {
-    return [r.name || "", [r.title, "Battlefield Equipment Rentals"].filter(Boolean).join(", "), r.branch || "",
-      [r.phone ? "Office " + r.phone : "", r.mobile ? "Mobile " + r.mobile : ""].filter(Boolean).join(" | "), r.email || "", "BattlefieldEquipment.ca"];
+    return [r.name || "", [r.title, BRAND()].filter(Boolean).join(", "), r.branch || "",
+      [r.phone ? t("Office {p}", { p: r.phone }) : "", r.mobile ? t("Mobile {p}", { p: r.mobile }) : ""].filter(Boolean).join(" | "), r.email || "", "BattlefieldEquipment.ca"];
   }
   function saleEmailParts(k) {
     var r = rep || {}, c = Q.customer;
-    var subject = "Temporary fence sales quote " + (Q.number || "") + (c.company ? " - " + c.company : (c.site ? " - " + c.site : ""));
+    var subject = t("Temporary fence sales quote {n}", { n: Q.number || "" }).trim() + (c.company ? " - " + c.company : (c.site ? " - " + c.site : ""));
     var first = (c.name || "").split(/\s+/)[0];
     var body = [
-      "Hi" + (first ? " " + first : "") + ",",
+      t("Hi{name},", { name: first ? " " + first : "" }),
       "",
-      "Thanks for the opportunity to quote your temporary fencing purchase" + (c.site ? " for " + c.site : "") + ". Your quote " + (Q.number || "") + " is attached.",
+      t("Thanks for the opportunity to quote your temporary fencing purchase{site}. Your quote {n} is attached.", { site: c.site ? t(" for {s}", { s: c.site }) : "", n: Q.number || "" }),
       "",
-      "Total estimated cost: " + money(k.total) + " (taxes extra)",
-      "Fence and accessories: " + money(k.subA) + (k.panels ? " (" + int(k.panels) + " panels)" : ""),
-      k.subB ? "Delivery (drop off only): " + money(k.subB) : null,
-      Q.deliveryDate ? "Estimated delivery: " + longDate(Q.deliveryDate) : null,
-      "This quote is valid until " + (longDate(Q.validUntil) || "30 days from today") + ".",
+      t("Total estimated cost: {t} (taxes extra)", { t: money(k.total) }),
+      t("Fence and accessories: {a}", { a: money(k.subA) }) + (k.panels ? " " + t("({p} panels)", { p: int(k.panels) }) : ""),
+      k.subB ? t("Delivery (drop off only): {d}", { d: money(k.subB) }) : null,
+      Q.deliveryDate ? t("Estimated delivery: {d}", { d: longDate(Q.deliveryDate) }) : null,
+      t("This quote is valid until {d}.", { d: longDate(Q.validUntil) || t("30 days from today") }),
       "",
-      "Let me know if you have any questions or you're ready to order.",
+      t("Let me know if you have any questions or you're ready to order."),
       ""
     ].concat(signature(r).filter(Boolean)).filter(function (l) { return l !== null; }).join("\n").replace(/\n{3,}/g, "\n\n");
     return { to: c.email || "", subject: subject, body: body };
@@ -1363,29 +1744,73 @@ body[data-mode="sale"] .rental-only, body:not([data-mode="sale"]) .sale-only { d
   function updateEmailLink(k) {
     var p = emailParts(k);
     $("emailBtn").href = "mailto:" + encodeURIComponent(p.to).replace(/%40/g, "@") + "?subject=" + encodeURIComponent(p.subject) + "&body=" + encodeURIComponent(p.body);
-    $("emailTo").textContent = p.to ? "To: " + p.to : "No customer email entered yet.";
+    $("emailTo").textContent = p.to ? t("To: {e}", { e: p.to }) : t("No customer email entered yet.");
   }
   function hideEmailBox() { $("emailBox").hidden = true; }
   $("emailBtn").addEventListener("click", function () {
     if (!Q.number || dirty) saveQuote(true);
     updateEmailLink(compute(Q));
     $("emailBox").hidden = false;
-    setStatus("Opening your email app. Attach the PDF before sending.");
+    setStatus(t("Opening your email app. Attach the PDF before sending."));
   });
-  function copy(text, label) {
-    function fallback() { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); toast(ok ? label + " copied" : "Copy didn't work here. Select the text in the preview instead."); }
-    try { navigator.clipboard.writeText(text).then(function () { toast(label + " copied"); }, fallback); } catch (e) { fallback(); }
+  function copy(text, done) {
+    function fallback() { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); toast(ok ? done : t("Copy didn't work here. Select the text in the preview instead.")); }
+    try { navigator.clipboard.writeText(text).then(function () { toast(done); }, fallback); } catch (e) { fallback(); }
   }
-  $("copySubject").addEventListener("click", function () { copy(emailParts(compute(Q)).subject, "Subject"); });
-  $("copyBody").addEventListener("click", function () { copy(emailParts(compute(Q)).body, "Message"); });
-  $("copyTo").addEventListener("click", function () { var t = Q.customer.email; if (!t) { toast("Add the customer's email first"); return; } copy(t, "Address"); });
+  $("copySubject").addEventListener("click", function () { copy(emailParts(compute(Q)).subject, t("Subject copied")); });
+  $("copyBody").addEventListener("click", function () { copy(emailParts(compute(Q)).body, t("Message copied")); });
+  $("copyTo").addEventListener("click", function () { var to = Q.customer.email; if (!to) { toast(t("Add the customer's email first")); return; } copy(to, t("Address copied")); });
 
   // ---------- feedback ----------
   var tt;
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 3200); }
   function setStatus(msg) { $("status").textContent = msg; }
 
+  // ---------- language toggle ----------
+  // Fixed text in the page: remember each English text node / attribute once, then swap it on every change.
+  var STATIC = [];
+  function collectStatic() {
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (n.parentNode.closest("script,style,title")) continue;
+      var key = n.nodeValue.trim();
+      if (key && FR[key] != null) STATIC.push({ node: n, en: n.nodeValue, key: key });
+    }
+    document.querySelectorAll("[placeholder],[aria-label],[alt]").forEach(function (el) {
+      ["placeholder", "aria-label", "alt"].forEach(function (a) {
+        var v = el.getAttribute(a);
+        if (v && FR[v] != null) STATIC.push({ el: el, attr: a, key: v });
+      });
+    });
+  }
+  function applyLang() {
+    document.documentElement.lang = lang === "fr" ? "fr-CA" : "en-CA";
+    STATIC.forEach(function (x) {
+      if (x.attr) x.el.setAttribute(x.attr, t(x.key));
+      else x.node.nodeValue = x.en.replace(x.key, t(x.key));
+    });
+    $("langEn").setAttribute("aria-pressed", String(lang === "en"));
+    $("langFr").setAttribute("aria-pressed", String(lang === "fr"));
+    newArmed = false; $("newQuote").textContent = t("New quote");
+    setPdfBusy(busy);
+  }
+  function setLang(l) {
+    if (l === lang) return;
+    lang = l;
+    store(KEY.lang, l);
+    // Same cookie the sign-in page uses, so it opens in the same language next time.
+    try { if (location.protocol === "https:") document.cookie = "lang=" + l + "; Path=/; Max-Age=31536000; SameSite=Lax; Secure"; } catch (e) {}
+    applyLang(); buildRows(); fillInputs(); renderRep(); renderSavedCount(); render();
+    if ($("savedDlg").open) renderSaved();
+    if ($("previewDlg").open) $("previewBody").innerHTML = buildDoc();
+    if (!$("emailBox").hidden) updateEmailLink(compute(Q));
+    setStatus("");
+  }
+  $("langEn").addEventListener("click", function () { setLang("en"); });
+  $("langFr").addEventListener("click", function () { setLang("fr"); });
+
   // ---------- boot ----------
+  collectStatic(); applyLang();
   buildRows(); fillInputs(); renderRep(); renderSavedCount(); render();
 })();
 </script>
